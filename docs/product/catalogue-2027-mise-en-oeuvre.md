@@ -41,6 +41,21 @@ Retiré de l'offre : Power BI pour la Finance 450 000, Data Analytics pour Manag
 4. **Cohortes** : créer les sessions dans *Catalogue → Sessions* (voir §5), sinon le site propose « Être prévenu ».
 5. Relire le site avec le guide de recette (parcours P152 et suivants).
 
+## 3 bis. Promouvoir `develop` vers `staging` : ce que cela embarque
+
+`staging` est en retard sur `develop` (front : 26 commits, backend : 15). Le catalogue 2027 n'est que la fin de la liste : **la promotion déploie aussi les lots simulateur, paiement, coaching et textes légaux**, jamais mis sur staging. Fusion sans conflit (avance rapide) dans les deux dépôts.
+
+| Sujet | Détail |
+|---|---|
+| Base de données | **10 migrations Flyway, V40 à V49** (simulateur, paiements, coaching, textes légaux), additives. Faire un `pg_dump` avant ; elles s'appliquent seules au démarrage du backend |
+| Variables backend | `PAYDUNYA_MODE` (`sandbox` par défaut) et `PAYDUNYA_MASTER_KEY`, `PAYDUNYA_PRIVATE_KEY`, `PAYDUNYA_TOKEN`, `PAYDUNYA_CALLBACK_URL` (**vides : l'achat en ligne reste désactivé**, le paiement manuel fonctionne), `PAYMENTS_FEES_MODE` / `_PERCENT` / `_FIXED_XOF`, `COACHING_BOOKING_URL`, `COACHING_NOTIFY_TO`, `RECAPTCHA_SECRET_KEY` et `RECAPTCHA_ALLOWED_HOSTNAMES`, `MFA_ENCRYPTION_KEY`. **Garder `MAIL_REDIRECT_TO` renseigné** : aucun e-mail ne doit partir vers de vrais clients |
+| Variables front | `VITE_API_BASE_URL`, `VITE_RECAPTCHA_SITE_KEY`, `MEDIA_ORIGIN`, `CSP_HEADER_NAME` |
+| Ordre | 1) backend (les migrations), 2) front, 3) « Restaurer » les contenus, 4) script SQL du catalogue, 5) tests de fumée |
+| Tests de fumée | `GET /actuator/health` = UP ; connexion d'un administrateur ; `/formations` affiche la cohorte du 5 janvier ; essai gratuit du simulateur ; demande de coaching ; achat manuel d'un forfait ; **aucun** paiement réel (mode sandbox) |
+| Retour arrière | Les migrations étant additives, repasser l'application à la version précédente est possible ; la sauvegarde reste le plus sûr |
+
+Les détails de chaque lot (variables, vérifications) sont dans `docs/ops/` du backend : `simulateur-s3-paiement.md`, `paiement-reglages-l1.md`, `paiement-inscriptions-l2.md`, `coaching-l3.md`, `conformite-juridique-l4.md`.
+
 ## 4. À valider avant publication (reprise du catalogue, §13)
 
 - **Accord écrit d'Emmanuel Bouadi** : sa citation (« Mon reporting mensuel prenait 2 jours. Maintenant 2 heures. ») n'est pas publiée. Attention : un témoignage de lui existe aussi dans *Témoignages* (autre texte) et s'affiche sur la page Alumni : à dépublier si l'accord n'est pas confirmé.
