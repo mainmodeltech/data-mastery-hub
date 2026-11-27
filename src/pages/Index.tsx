@@ -24,6 +24,7 @@ import { Button, ContentGate } from "@/components/shared";
 import { useAllFormationSessions, useFormations } from "@/hooks/useFormations";
 import { useSiteContent } from "@/hooks/useSiteContent";
 import { usePublishedTestimonials } from "@/hooks/useTestimonials";
+import { openCohortsByOrder, todayIso } from "@/lib/cohorts";
 import { fill } from "@/lib/template";
 import { FORMAT_LABELS } from "@/types/formation.type";
 import type { PageHome, SiteCompany } from "@/types/siteContent";
@@ -75,9 +76,8 @@ function HomeBody({ c, company }: { c: PageHome; company: SiteCompany }) {
   const { data: sessions = [] } = useAllFormationSessions();
   const { data: testimonials = [] } = usePublishedTestimonials();
 
-  const today = new Date().toISOString().slice(0, 10);
-  const nextSession =
-    sessions.find((x) => x.startDate && x.startDate >= today && (x.status === "OPEN" || x.status === "UPCOMING")) ?? null;
+  // La prochaine cohorte réellement ouverte (statut, places, date limite d'inscription) : voir lib/cohorts.ts
+  const nextSession = openCohortsByOrder(sessions, todayIso(), (id) => formations.find((f) => f.id === id)?.displayOrder ?? 99)[0] ?? null;
   const nextFormation = nextSession ? formations.find((f) => f.id === nextSession.formationId) ?? null : null;
   const applyTo = nextFormation ? `/formations/${nextFormation.slug}` : "/formations";
 
@@ -109,7 +109,11 @@ function HomeBody({ c, company }: { c: PageHome; company: SiteCompany }) {
 
   return (
     <div ref={root}>
-      <HomeHero c={c} cohortOpen={nextSession !== null} />
+      <HomeHero
+        c={c}
+        cohortOpen={nextSession !== null}
+        dates={{ start: nextSession?.startDate ? dateFr(nextSession.startDate) : null, deadline: nextSession?.registrationDeadline ? dateFr(nextSession.registrationDeadline) : null }}
+      />
 
       {/* Preuve : la promotion, les entreprises, les chiffres */}
       <section className={SECTION}>

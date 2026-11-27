@@ -16,6 +16,8 @@ import type { FlatSession } from "@/types/formation.type";
 const dateLong = (iso: string | null) =>
   iso ? new Date(iso).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" }) : "Date à venir";
 
+const deadlineShort = (iso: string) => new Date(iso).toLocaleDateString("fr-FR", { day: "numeric", month: "long" });
+
 interface Props {
   cohorts: FlatSession[];
   today: string;
@@ -65,6 +67,9 @@ export function CohortPicker({ cohorts, today, fallbackPrice, className, onApply
               <span className={cn("text-sm", on ? "text-white/85" : "text-ink-secondary")}>
                 {[c.schedule, c.location].filter(Boolean).join(" · ")}
               </span>
+              {c.registrationDeadline && (
+                <span className="text-sm font-semibold">{UI.registrationUntil} {deadlineShort(c.registrationDeadline)}</span>
+              )}
               <span className="mt-1 flex flex-wrap items-baseline justify-between gap-x-4 text-sm">
                 <span className={cn("font-semibold", isScarce(c) && (on ? "text-cta-on-navy" : "text-cta"))}>
                   {isScarce(c) ? `Plus que ${spotsLabel(spotsLeft(c))}` : pluralSpots(spotsLeft(c))}

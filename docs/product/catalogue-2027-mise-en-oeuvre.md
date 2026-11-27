@@ -19,7 +19,7 @@ Donc : le catalogue a été reporté **dans ces deux sources**, et le code ne po
 | Zone | Changement |
 |---|---|
 | Accueil | Promesse « La data au service de votre métier », sous-titre du catalogue, chiffres clés (50+ alumni, 10 places max.), entreprises des alumni (texte), parcours par métier, bloc IA générative (à la place de PSM I / CAPM), offres entreprises, FAQ du catalogue. Le témoignage d'Emmanuel Bouadi n'est **pas publié** (voir §4) |
-| Catalogue des formations | 4 formations (Power BI, Excel VBA, Data Analyst, Prompt engineering) ; **packs** et **option certification PL-300** ; **modalités** (paiement en deux fois, early-bird, ouverture à 6 inscrits, live manqué) ; méthode en 5 étapes ; FAQ. Un domaine sans formation n'a plus d'onglet vide |
+| Catalogue des formations | **Prochaine cohorte le 5 janvier 2027, inscriptions jusqu'au 31 décembre 2026** (date limite affichée partout, tarif early-bird jusqu'au 21 décembre) ; slogan de fin d'année ; 4 formations (Power BI, Excel VBA, Data Analyst, Prompt engineering) ; **packs**, **option certification PL-300**, **formats du Prompt engineering** (Express, Standard, Étalé, avec leurs 3 tarifs) et **le reste de l'offre** (coaching, simulateur, entreprises/écoles avec leurs prix) ; **modalités** (paiement en deux fois, early-bird, ouverture à 6 inscrits, live manqué) ; méthode en 5 étapes ; FAQ. Un domaine sans formation n'a plus d'onglet vide |
 | Fiche formation | Données du catalogue : accroche, public, prérequis, objectifs, programme semaine par semaine, livrable, chiffres (semaines, 10 places, 30 à 50 h) |
 | Coaching | 3 formules : Excel 6 séances (120 000), Excel 10 séances (180 000), Power BI + PL-300 (250 000). Fini « appel de 20 minutes offert » et « 3 places par semaine » (absents du catalogue) |
 | Entreprises | Inter-entreprise (dégressif -10 % dès 5, -15 % dès 10), Intra-entreprise (350 000 / 450 000 FCFA la journée), Offre Campus (90 000 FCFA par étudiant, 10 minimum) ; programmes types intra avec prix indicatifs ; parcours de vente (45 min, proposition sous 72 h) ; besoin « Prompt engineering » dans le formulaire |
@@ -54,8 +54,8 @@ Retiré de l'offre : Power BI pour la Finance 450 000, Data Analytics pour Manag
 
 | Sujet | État | Décision attendue |
 |---|---|---|
-| **Dates des prochaines cohortes** | Aucune session créée (« à partir de janvier 2027 ») | Dates, puis early-bird **par cohorte** (130 000 / 85 000 / 150 000 FCFA, date limite 15 jours avant le démarrage) |
-| **Prompt engineering : 3 formats** | Une seule fiche, au prix du format Standard (100 000 FCFA) ; Express et Étalé décrits dans le texte | Une fiche ou une session par format ? |
+| **Cohortes suivantes** | Cohorte du 5 janvier 2027 créée pour les 4 formations (10 places, inscriptions jusqu'au 31 décembre, early-bird 130 000 / 85 000 / 150 000 / 85 000 FCFA jusqu'au 21 décembre = 15 jours avant). **Hypothèses** : fin de cohorte = début + durée totale ; Prompt engineering ouvert à la même date, sans date de fin | Dates des cohortes suivantes (« chaque mois à partir de janvier 2027 ») ; confirmer les hypothèses |
+| **Prompt engineering : 3 formats** | Une seule fiche et une seule cohorte (format Standard, 100 000 FCFA, utilisé pour le paiement) ; les trois formats et leurs tarifs sont **affichés** sur la fiche et le catalogue | Une session par format, pour pouvoir s'inscrire à Express ou Étalé ? |
 | **Paiement en deux fois 60 % / 40 %** | Annoncé sur le site ; l'échéancier du paiement des inscriptions n'a pas été vérifié | Vérifier les échéances configurées (lot L2) |
 | **Tarif entreprise par participant** (190 000 / 125 000 / 220 000) | Affiché ; la facturation entreprise reste sur devis | Un tarif entreprise dans le formulaire d'inscription ? |
 | **Offre Campus** | Affichée sur la page Entreprises ; pas de parcours de demande dédié | Formulaire ou contact direct ? |

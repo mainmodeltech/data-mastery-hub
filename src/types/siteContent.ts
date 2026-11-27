@@ -71,7 +71,10 @@ export interface PageContact {
 
 export interface PageHome {
   hero: {
+    /** badgeOpen peut contenir {start} et {deadline} : date de la prochaine cohorte et fin des inscriptions. */
     badgeOpen: string; badgeClosed: string;
+    /** Slogan de campagne (facultatif). */
+    slogan?: string;
     titleMobile: { before: string; accent: string }; subtitleMobile: string;
     titleDesktop: { before: string; accent: string }; subtitleDesktop: string;
     primaryOpen: string; primaryClosed: string;
@@ -292,7 +295,7 @@ export interface PageMasterclass {
 // ─── page.formations ──────────────────────────────────────────────────────────
 
 export interface PageFormations {
-  hero: { eyebrow: string; title: string; description: string; image: string; imageAlt: string };
+  hero: { eyebrow: string; title: string; description: string; image: string; imageAlt: string; /** Slogan de campagne (facultatif). */ slogan?: string };
   domains: { eyebrow: string; title: string; loading: string; empty: string; partnerLine: string; internalLine: string };
   calendar: { eyebrow: string; title: string; description: string };
   process: { eyebrow: string; title: string; steps: { title: string; description: string }[] };
@@ -303,6 +306,19 @@ export interface PageFormations {
     title: string; note: string; insteadOf: string;
     items: { name: string; includes: string[]; price: string; instead: string }[];
     option?: { title: string; price: string; text: string };
+  };
+  /** Formats d'une formation (ex. Prompt engineering : Express, Standard, Étalé), affichés sur le catalogue et sur la fiche de la formation `slug`. */
+  formats?: {
+    slug: string; title: string; intro: string; note: string;
+    labels: { forWho: string; individual: string; earlyBird: string; company: string; recommended: string };
+    items: { name: string; schedule: string; forWho: string; individual: string; earlyBird: string; company: string; recommended: boolean }[];
+  };
+  /** Le reste de l'offre (coaching, simulateur, entreprises), résumé avec les prix de leurs pages. */
+  more?: {
+    title: string;
+    coaching: { title: string; text: string; cta: string };
+    simulator: { title: string; text: string; cta: string };
+    companies: { title: string; text: string; cta: string };
   };
   /** Modalités de paiement et d'ouverture des cohortes : bloc masqué s'il est absent. */
   terms?: { title: string; items: { title: string; text: string }[] };

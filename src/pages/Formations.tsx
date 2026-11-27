@@ -16,6 +16,8 @@ import { ClosingBand } from "@/components/formations/ClosingBand";
 import { CatalogueFilters, EMPTY_FILTERS, type FormationFilters } from "@/components/formations/CatalogueFilters";
 import { CohortBars, TOP } from "@/components/formations/CohortBars";
 import { CohortList } from "@/components/formations/CohortList";
+import { FormatTiles } from "@/components/formations/FormatTiles";
+import { MoreOffers } from "@/components/formations/MoreOffers";
 import { StickyApplyBar } from "@/components/formations/StickyApplyBar";
 import { HeroVideo } from "@/components/home/HeroVideo";
 import { HomeFaq } from "@/components/home/HomeFaq";
@@ -27,7 +29,7 @@ import { FORMATIONS_UI as UI } from "@/config/formationsPage";
 import { useAllFormationSessions, useDomains, useFormations } from "@/hooks/useFormations";
 import { useSiteContent } from "@/hooks/useSiteContent";
 import { usePublishedTestimonials } from "@/hooks/useTestimonials";
-import { nextOpenByFormation, openCohorts, todayIso } from "@/lib/cohorts";
+import { nextOpenByFormation, openCohortsByOrder, todayIso } from "@/lib/cohorts";
 import { cn } from "@/lib/utils";
 import type { FlatSession, Formation } from "@/types/formation.type";
 import "@/styles/home.css";
@@ -54,6 +56,9 @@ export default function Formations() {
   const { data: testimonials = [] } = usePublishedTestimonials();
   const { content: c } = useSiteContent("page.formations");
   const { content: company } = useSiteContent("site.company");
+  const { content: coachingContent } = useSiteContent("page.coaching");
+  const { content: simulatorContent } = useSiteContent("page.simulateur");
+  const { content: companiesContent } = useSiteContent("page.entreprises");
   const [filters, setFilters] = useState<FormationFilters>(EMPTY_FILTERS);
   const [applying, setApplying] = useState<Applying | null>(null);
   const [searchParams] = useSearchParams();
@@ -65,7 +70,8 @@ export default function Formations() {
   useReveal(root);
 
   const today = todayIso();
-  const open = useMemo(() => openCohorts(sessions, today), [sessions, today]);
+  const formationOrder = useMemo(() => new Map(formations.map((f) => [f.id, f.displayOrder])), [formations]);
+  const open = useMemo(() => openCohortsByOrder(sessions, today, (id) => formationOrder.get(id) ?? 99), [sessions, today, formationOrder]);
   const nextByFormation = useMemo(() => nextOpenByFormation(sessions, today), [sessions, today]);
   const soonest = open[0] ?? null;
 
@@ -146,6 +152,9 @@ export default function Formations() {
               {c?.hero.description && (
                 <p className="home-hero-in max-w-xl text-lg leading-relaxed text-white/90" style={delay(40)}>{c.hero.description}</p>
               )}
+              {c?.hero.slogan && (
+                <p className="home-hero-in max-w-xl font-heading text-xl font-bold leading-snug text-cta-on-navy" style={delay(70)}>{c.hero.slogan}</p>
+              )}
               <div className="home-hero-in flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-center" style={delay(100)}>
                 {soonest ? (
                   <Button variant="primary" shape="pill" size="lg" onClick={() => apply(soonest.formationId, soonest)} className="home-press">
@@ -218,6 +227,7 @@ export default function Formations() {
                     formation={f}
                     cohort={nextByFormation.get(f.id) ?? null}
                     today={today}
+                    wide={rest.length === 1 || (lastSpan && i === rest.length - 1)}
                     className={cn("reveal", lastSpan && i === rest.length - 1 && "lg:col-span-2")}
                     onApply={(fm, s) => apply(fm.id, s)}
                   />
@@ -266,6 +276,22 @@ export default function Formations() {
                 <p className="max-w-[60ch] text-base leading-relaxed text-white/90">{c.packs.option.text}</p>
               </div>
             )}
+          </section>
+        )}
+
+        {/* Formats d'une formation (Prompt engineering : Express, Standard, Étalé) */}
+        {c?.formats && c.formats.items.length > 0 && (
+          <section id="formats" className={cn(SECTION, "scroll-mt-20 text-navy")}>
+            <h2 className={cn(H2, "reveal mb-6")}>{c.formats.title}</h2>
+            <FormatTiles formats={c.formats} />
+          </section>
+        )}
+
+        {/* Le reste de l'offre : coaching, simulateur, entreprises et écoles, avec leurs prix */}
+        {c?.more && (coachingContent || simulatorContent || companiesContent) && (
+          <section id="offre" className={cn(SECTION, "scroll-mt-20 bg-surface-sand pt-16 text-navy lg:pt-20")}>
+            <h2 className={cn(H2, "reveal")}>{c.more.title}</h2>
+            <MoreOffers more={c.more} coaching={coachingContent} simulator={simulatorContent} companies={companiesContent} />
           </section>
         )}
 

@@ -469,7 +469,11 @@ Faire d'abord la mise en ligne décrite dans `docs/product/catalogue-2027-mise-e
 | P157 | `/simulateur-pl-300` | Un seul forfait à 35 000 FCFA, 60 jours ; « Acheter ce forfait » ouvre l'achat au bon prix ; plus de forfaits Essentiel / Pro + coaching ; le nombre d'examens blancs affiché est celui réglé par la Direction | ☐ |
 | P158 | `/a-propos`, `/alumni`, `/orientation` | Chiffres du catalogue ; fondateur Patrick Lionnel Dooko ; aucun faux témoignage ni promesse d'emploi dans les résultats du quiz | ☐ |
 | P159 | Sources de la page d'accueil (« Afficher le code source » ou résultat Google après indexation) | Titre et description du catalogue, téléphone +221 78 862 52 38, **aucune note ni avis** dans les données structurées | ☐ |
-| P160 | Une formation sans cohorte ouverte | « Être prévenu » partout ; dès qu'une cohorte est créée (dates à venir), « Candidater » apparaît avec son tarif early-bird tant que sa date limite n'est pas passée | ☐ |
+| P160 | Une formation sans cohorte ouverte | « Être prévenu » partout ; dès qu'une cohorte est créée, « Candidater » apparaît avec son tarif early-bird tant que sa date limite n'est pas passée | ☐ |
+| P161 | Cohorte du 5 janvier 2027 (après le script SQL) | Accueil, catalogue, fiches : « Prochaine cohorte le 5 janvier 2027 · inscriptions jusqu'au 31 décembre 2026 », 10 places, early-bird visible jusqu'au 21 décembre puis tarif normal ; Power BI en premier ; le 1er janvier, plus de « Candidater » | ☐ |
+| P162 | Slogan de fin d'année (accueil et catalogue) | « Cette fin d'année, décide d'investir sur toi : booste ta carrière et prends une formation avec nous. » sous le sous-titre ; modifiable dans *Pages du site* | ☐ |
+| P163 | Catalogue : packs, formats du Prompt engineering, « Et aussi » | Deux packs, trois formats (particulier, early-bird, entreprise), coaching (3 formules), simulateur (35 000 FCFA), entreprises (tarifs) ; les prix sont ceux saisis dans chaque page | ☐ |
+| P164 | Catalogue filtré sur un seul domaine (ex. IA générative) | La carte unique occupe toute la largeur en deux colonnes (description, atouts, faits à gauche ; cohorte, prix, boutons à droite) : pas d'espace vide | ☐ |
 
 ### Espace apprenant
 

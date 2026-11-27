@@ -15,6 +15,7 @@ import { ClosingBand } from "@/components/formations/ClosingBand";
 import { TOP } from "@/components/formations/CohortBars";
 import { CohortPicker } from "@/components/formations/CohortPicker";
 import { DeliveredByBlock } from "@/components/formations/DeliveredByBlock";
+import { FormatTiles } from "@/components/formations/FormatTiles";
 import { ProgramAccordion } from "@/components/formations/ProgramAccordion";
 import { StickyApplyBar } from "@/components/formations/StickyApplyBar";
 import { HeroVideo } from "@/components/home/HeroVideo";
@@ -235,6 +236,14 @@ export default function FormationDetail() {
                 </div>
               )}
             </div>
+          </section>
+        )}
+
+        {/* Formats de cette formation (si le contenu en définit pour elle) */}
+        {faqContent?.formats && faqContent.formats.slug === f.slug && faqContent.formats.items.length > 0 && (
+          <section className={cn(SECTION, "bg-surface-sand pt-16 text-navy lg:pt-20")}>
+            <h2 className={cn(H2, "reveal mb-6")}>{faqContent.formats.title}</h2>
+            <FormatTiles formats={faqContent.formats} />
           </section>
         )}
 
