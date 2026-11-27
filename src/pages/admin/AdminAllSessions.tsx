@@ -168,9 +168,9 @@ function SessionDialog({
             <legend className="px-1 font-heading text-sm font-bold text-navy">Tarifs de la session <span className="font-normal text-ink-secondary">(vides : le prix de la formation s'applique)</span></legend>
             {!canPrice && <p className="text-xs text-ink-secondary">Les tarifs sont gérés par la finance : ces champs sont en lecture seule pour votre profil.</p>}
             <div className="grid gap-4 sm:grid-cols-2">
-              <Field label="Prix affiché" htmlFor="ss-po"><input id="ss-po" className={inputClass} placeholder="400 000 FCFA" value={form.priceOverride} onChange={(e) => set("priceOverride", e.target.value)} /></Field>
+              <Field label="Prix affiché" htmlFor="ss-po"><input id="ss-po" className={inputClass} placeholder="150 000 FCFA" value={form.priceOverride} onChange={(e) => set("priceOverride", e.target.value)} /></Field>
               <Field label="Montant (FCFA)" htmlFor="ss-pa"><input id="ss-pa" type="number" min={0} step={1000} className={inputClass} value={form.priceOverrideAmount} onChange={(e) => set("priceOverrideAmount", e.target.value)} /></Field>
-              <Field label="Prix early bird affiché" htmlFor="ss-eb"><input id="ss-eb" className={inputClass} placeholder="350 000 FCFA" value={form.earlyBirdPrice} onChange={(e) => set("earlyBirdPrice", e.target.value)} /></Field>
+              <Field label="Prix early bird affiché" htmlFor="ss-eb"><input id="ss-eb" className={inputClass} placeholder="130 000 FCFA" value={form.earlyBirdPrice} onChange={(e) => set("earlyBirdPrice", e.target.value)} /></Field>
               <Field label="Montant early bird (FCFA)" htmlFor="ss-ea"><input id="ss-ea" type="number" min={0} step={1000} className={inputClass} value={form.earlyBirdAmount} onChange={(e) => set("earlyBirdAmount", e.target.value)} /></Field>
               <Field label="Early bird jusqu'au" htmlFor="ss-ed" className="sm:col-span-2"><input id="ss-ed" type="date" className={inputClass} value={form.earlyBirdDeadline} onChange={(e) => set("earlyBirdDeadline", e.target.value)} /></Field>
             </div>

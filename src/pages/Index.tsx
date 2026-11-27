@@ -154,16 +154,18 @@ function HomeBody({ c, company }: { c: PageHome; company: SiteCompany }) {
         </div>
       </section>
 
-      {/* Un résultat, dit par un alumni */}
-      <section className="px-5 pb-20 lg:px-20 lg:pb-24">
-        <blockquote className="reveal flex max-w-4xl flex-col gap-4">
-          <p className="font-heading text-[clamp(24px,2.6vw,34px)] font-bold leading-tight text-navy">« {c.visual.quote} »</p>
-          <footer className="flex items-center gap-3 text-base text-ink-secondary">
-            <span className="h-5 w-2.5 shrink-0 rounded-t-full bg-cta" aria-hidden="true" />
-            <span>{c.visual.author}<span className="hidden sm:inline">{c.visual.authorExtra}</span></span>
-          </footer>
-        </blockquote>
-      </section>
+      {/* Un résultat, dit par un alumni (publié seulement avec l'accord écrit de la personne : le bloc est masqué tant qu'il est vide) */}
+      {c.visual.quote && (
+        <section className="px-5 pb-20 lg:px-20 lg:pb-24">
+          <blockquote className="reveal flex max-w-4xl flex-col gap-4">
+            <p className="font-heading text-[clamp(24px,2.6vw,34px)] font-bold leading-tight text-navy">« {c.visual.quote} »</p>
+            <footer className="flex items-center gap-3 text-base text-ink-secondary">
+              <span className="h-5 w-2.5 shrink-0 rounded-t-full bg-cta" aria-hidden="true" />
+              <span>{c.visual.author}<span className="hidden sm:inline">{c.visual.authorExtra}</span></span>
+            </footer>
+          </blockquote>
+        </section>
+      )}
 
       {/* Prochaine cohorte : la donnée vivante de la page */}
       <section id="cohorte" className="bg-navy px-5 py-20 text-white lg:px-20 lg:py-24">
@@ -346,7 +348,7 @@ function HomeBody({ c, company }: { c: PageHome; company: SiteCompany }) {
             </div>
           )}
         </div>
-        <div className="grid gap-3 lg:grid-cols-3 lg:gap-4">
+        <div className={`grid gap-3 sm:grid-cols-2 lg:gap-4 ${c.enterprises.offers.length % 3 === 0 ? "lg:grid-cols-3" : "lg:grid-cols-2"}`}>
           {c.enterprises.offers.map((o, i) => (
             <div key={o.title} className="reveal flex flex-col gap-3 bg-navy-medium p-6 lg:p-8" style={stagger(i)}>
               <h3 className="font-heading text-xl font-bold leading-snug lg:text-2xl">{o.title}</h3>

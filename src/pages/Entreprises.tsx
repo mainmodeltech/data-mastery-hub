@@ -42,6 +42,10 @@ type Need = DiagnosticRequestPayload["need"];
 const needOf = (offerTitle: string): Need | "" =>
   TRAINING_NEEDS.find((n) => n.label.trim().toLowerCase() === offerTitle.trim().toLowerCase())?.code ?? "";
 
+/** Idem pour un programme type : par son nom (liste de config/entreprisesPage.ts), ou par l'intitulé du besoin. */
+const programNeedOf = (name: string): Need | "" =>
+  (UI.programNeeds[name.trim().toLowerCase()] as Need | undefined) ?? needOf(name);
+
 export default function Entreprises() {
   const page = useSiteContent("page.entreprises");
   const company = useSiteContent("site.company");
@@ -92,7 +96,7 @@ function EntreprisesBody({ c, company }: { c: PageEntreprises; company: SiteComp
 
         <div className="grid items-end gap-10 px-5 pb-16 pt-14 lg:grid-cols-12 lg:gap-12 lg:px-20 lg:pb-0 lg:pt-20">
           <div className="flex min-w-0 flex-col gap-6 lg:col-span-6 lg:pb-24">
-            <h1 className="font-heading text-[clamp(32px,3.8vw,56px)] font-extrabold leading-[1.05] tracking-[-0.03em] text-balance">{c.hero.title}</h1>
+            <h1 className="font-heading text-[clamp(26px,3.2vw,46px)] font-extrabold leading-[1.05] tracking-[-0.03em] text-balance">{c.hero.title}</h1>
             <p className="home-hero-in max-w-[60ch] text-lg leading-relaxed text-white/90" style={delay(40)}>{c.hero.description}</p>
             <ul className="home-hero-in flex flex-col gap-2 text-base text-white/90" style={delay(100)}>
               {d.points.map((p) => (
@@ -175,15 +179,15 @@ function EntreprisesBody({ c, company }: { c: PageEntreprises; company: SiteComp
       {c.offers.items.length > 0 && (
         <section className={cn(SECTION, "text-navy")}>
           <h2 className={cn(H2, "reveal")}>{c.offers.title}</h2>
-          <ul className="mt-10 grid gap-4 lg:grid-cols-3 lg:gap-6">
+          <ul className={cn("mt-10 grid gap-4 lg:gap-6", c.offers.items.length % 3 === 0 ? "lg:grid-cols-3" : "lg:grid-cols-2")}>
             {c.offers.items.map((offer, i) => (
               <li key={offer.title} className={cn(TOP, "reveal flex flex-col gap-5 bg-surface-sand p-6 pt-14 lg:p-8 lg:pt-16")} style={delay(i * 90)}>
-                <span className="font-heading text-[40px] font-extrabold leading-none text-cta" aria-hidden="true">{String(i + 1).padStart(2, "0")}</span>
                 <div>
                   <h3 className="font-heading text-2xl font-extrabold leading-tight">{offer.title}</h3>
                   <p className="mt-1 text-base font-semibold text-ink-secondary">{offer.tagline}</p>
                 </div>
                 <p className="max-w-[60ch] text-base leading-relaxed text-ink-secondary">{offer.description}</p>
+                {offer.price && <p className="font-heading text-xl font-bold leading-snug">{offer.price}</p>}
                 <dl className="grid gap-3 text-base">
                   {[
                     [c.offers.specLabels.public, offer.public],
@@ -210,6 +214,31 @@ function EntreprisesBody({ c, company }: { c: PageEntreprises; company: SiteComp
               </li>
             ))}
           </ul>
+        </section>
+      )}
+
+      {/* Programmes types en intra, avec leur prix indicatif (masqués tant que le contenu n'en définit pas) */}
+      {c.programs && c.programs.items.length > 0 && (
+        <section className={cn(SECTION, "pt-0 text-navy lg:pt-0")}>
+          <h2 className={cn(H2, "reveal")}>{c.programs.title}</h2>
+          <ul className="mt-10 flex flex-col gap-3">
+            {c.programs.items.map((p, i) => (
+              <li
+                key={p.name}
+                style={delay(i * 70)}
+                className="reveal grid items-center gap-x-8 gap-y-3 rounded-2xl bg-surface-sand p-5 lg:grid-cols-[1.1fr_2fr_150px_240px_auto] lg:p-6"
+              >
+                <h3 className="font-heading text-lg font-bold">{p.name}</h3>
+                <p className="text-base leading-relaxed text-ink-secondary">{p.content}</p>
+                <p className="text-base font-semibold">{p.duration}</p>
+                <p className="font-heading text-lg font-bold">{p.price}</p>
+                <Button asChild variant="navy" shape="pill" className="home-press w-fit">
+                  <a href="#diagnostic" onClick={() => setNeed(programNeedOf(p.name) || need)}>{UI.programCta}</a>
+                </Button>
+              </li>
+            ))}
+          </ul>
+          {c.programs.note && <p className="reveal mt-6 max-w-3xl text-base text-ink-secondary">{c.programs.note}</p>}
         </section>
       )}
 

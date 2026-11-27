@@ -92,13 +92,14 @@ export default function Formations() {
     if (formation && session) setApplying({ formation, session });
   }, [searchParams, formations, sessions, nextByFormation]);
 
-  const catalogueDomains = domains.filter((d) => !d.comingSoon);
-  const soonDomains = domains.filter((d) => d.comingSoon);
   const counts = useMemo(() => {
     const m: Record<string, number> = {};
     for (const f of formations) m[f.domainId] = (m[f.domainId] ?? 0) + 1;
     return m;
   }, [formations]);
+  // Un domaine sans formation publiée n'a pas d'onglet (il ne ferait que des résultats vides)
+  const catalogueDomains = domains.filter((d) => !d.comingSoon && (counts[d.id] ?? 0) > 0);
+  const soonDomains = domains.filter((d) => d.comingSoon);
   const targetRoles = useMemo(() => Array.from(new Set(formations.flatMap((f) => f.targetRoles))).sort(), [formations]);
 
   const filtered = useMemo(
@@ -234,6 +235,40 @@ export default function Formations() {
           )}
         </section>
 
+        {/* Packs et option de certification (masqués tant que le contenu n'en définit pas) */}
+        {c?.packs && c.packs.items.length > 0 && (
+          <section className={cn(SECTION, "bg-surface-sand pt-16 text-navy lg:pt-20")}>
+            <h2 className={cn(H2, "reveal")}>{c.packs.title}</h2>
+            <ul className="mt-10 grid gap-4 lg:grid-cols-2 lg:gap-6">
+              {c.packs.items.map((pack, i) => (
+                <li key={pack.name} className={cn(TOP, "reveal flex flex-col gap-4 bg-white p-6 pt-14 lg:p-8 lg:pt-16")} style={delay(i * 90)}>
+                  <h3 className="font-heading text-xl font-extrabold leading-tight sm:text-2xl">{pack.name}</h3>
+                  <p className="font-heading text-[40px] font-extrabold leading-none">
+                    {pack.price}
+                    <span className="ml-3 text-base font-medium text-ink-secondary">{c.packs?.insteadOf} <span className="line-through">{pack.instead}</span></span>
+                  </p>
+                  <ul className="mt-auto flex flex-col gap-2">
+                    {pack.includes.map((x) => (
+                      <li key={x} className="flex items-start gap-3 text-base text-ink-secondary">
+                        <span className="mt-1.5 h-4 w-2 shrink-0 rounded-t-full bg-cta" aria-hidden="true" />
+                        {x}
+                      </li>
+                    ))}
+                  </ul>
+                </li>
+              ))}
+            </ul>
+            <p className="reveal mt-6 max-w-3xl text-base text-ink-secondary">{c.packs.note}</p>
+            {c.packs.option && (
+              <div className={cn(TOP, "reveal mt-8 flex flex-col gap-3 bg-navy p-6 pt-14 text-white lg:p-8 lg:pt-16")}>
+                <h3 className="font-heading text-xl font-extrabold leading-tight sm:text-2xl">{c.packs.option.title}</h3>
+                <p className="font-heading text-[40px] font-extrabold leading-none text-cta-on-navy">{c.packs.option.price}</p>
+                <p className="max-w-[60ch] text-base leading-relaxed text-white/90">{c.packs.option.text}</p>
+              </div>
+            )}
+          </section>
+        )}
+
         {/* La salle : des visages, deux barres de hauteurs différentes */}
         <section className="px-5 pb-20 lg:px-20 lg:pb-24">
           <div className="grid items-end gap-4 lg:grid-cols-12 lg:gap-6">
@@ -294,6 +329,21 @@ export default function Formations() {
             )}
           </div>
         </section>
+
+        {/* Modalités de paiement et d'ouverture (masquées tant que le contenu n'en définit pas) */}
+        {c?.terms && c.terms.items.length > 0 && (
+          <section className={cn(SECTION, "pt-0 text-navy lg:pt-0")}>
+            <h2 className={cn(H2, "reveal")}>{c.terms.title}</h2>
+            <ul className="mt-10 grid gap-3 sm:grid-cols-2 lg:grid-cols-3 lg:gap-4">
+              {c.terms.items.map((t, i) => (
+                <li key={t.title} className="reveal rounded-2xl bg-surface-sand p-6" style={delay(i * 70)}>
+                  <h3 className="font-heading text-xl font-bold">{t.title}</h3>
+                  <p className="mt-2 text-base leading-relaxed text-ink-secondary">{t.text}</p>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
 
         {/* Après la candidature : les étapes montent comme des barres */}
         {steps.length > 0 && (

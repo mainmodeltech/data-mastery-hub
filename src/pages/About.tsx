@@ -175,7 +175,7 @@ function AboutBody({ c, company }: { c: PageAbout; company: SiteCompany }) {
             {c.partners.items.map((p) => (
               <div key={p.name} className="flex min-w-[140px] flex-col items-center gap-0.5 rounded-card border border-[#E7E0D4] bg-white px-6 py-4 text-center">
                 <span className="font-heading text-sm font-bold text-navy">{p.name}</span>
-                <span className="text-xs text-ink-secondary">{p.sector}</span>
+                {p.sector && <span className="text-xs text-ink-secondary">{p.sector}</span>}
               </div>
             ))}
           </div>

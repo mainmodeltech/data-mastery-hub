@@ -84,18 +84,18 @@ export function SeoHead({
 
 export const PAGE_SEO = {
     home: {
-        title:       "Bootcamp Data Analyst & Power BI à Dakar",
-        description: "Formation intensive Data Analyst et Power BI à Dakar. Sessions soir & week-end. Python, SQL, Power BI. 90% d'alumni en poste en 3 mois.",
+        title:       "La data au service de votre métier — Formations à Dakar",
+        description: "Power BI, Excel VBA, Python & SQL, coaching individuel et IA générative. En ligne, une séance à Dakar, compatible avec un emploi à temps plein.",
         path:        "/",
     },
     formations: {
-        title:       "Catalogue des formations — Data, Power BI, gestion de projet",
-        description: "Formations courtes pour professionnels à Dakar : data, Power BI, Excel, gestion de projet. Soir et week-end, inscription et suivi par Model Technologie.",
+        title:       "Catalogue des formations — Power BI, Excel VBA, Python & SQL, IA",
+        description: "Bootcamps en cohorte (10 participants maximum), coaching et prompt engineering. Un live le samedi matin, vidéos à votre rythme, projet final.",
         path:        "/formations",
     },
     bootcamps: {
-        title:       "Nos Bootcamps Data — Python, SQL, Power BI à Dakar",
-        description: "Bootcamp Data Analyst (Python, SQL) et Power BI à Dakar. Formation pratique le soir et week-end. Places limitées — prochaine session bientôt.",
+        title:       "Nos Bootcamps — Power BI, Excel VBA, Data Analyst Python & SQL",
+        description: "Trois bootcamps de 6 à 8 semaines, un projet final et un certificat vérifiable. 10 participants maximum par cohorte, nouvelles cohortes chaque mois dès janvier 2027.",
         path:        "/bootcamps",
     },
     masterclass: {
@@ -105,22 +105,22 @@ export const PAGE_SEO = {
     },
     orientation: {
         title:       "Quiz d'orientation — Trouvez la formation data faite pour vous",
-        description: "5 questions pour trouver la formation Model Technologie qui correspond à votre profil : Power BI, Data Analyst, parcours complet ou formation entreprise.",
+        description: "5 questions pour trouver le parcours Model Technologie qui correspond à votre profil : Power BI, Data Analyst, Pack Data Complet ou formation entreprise.",
         path:        "/orientation",
     },
     alumni: {
         title:       "Alumni & Projets — Résultats concrets de nos apprenants",
-        description: "Découvrez les alumni de Model Technologie : leurs projets data, leurs entreprises et leur parcours depuis le bootcamp. 90% en poste en 3 mois.",
+        description: "Découvrez les alumni de Model Technologie : leurs projets data, les entreprises où ils travaillent et leur parcours depuis le bootcamp.",
         path:        "/alumni",
     },
     services: {
         title:       "Services Data pour Entreprises à Dakar",
-        description: "Formations data sur-mesure, consulting BI et mise à disposition de talents data pour les entreprises à Dakar. Power BI, SQL, Python.",
+        description: "Formations data sur mesure pour les entreprises à Dakar : Excel, Power BI, SQL et IA générative. Diagnostic gratuit, convention et facture entreprise.",
         path:        "/services",
     },
     about: {
         title:       "À Propos — Model Technologie, École Data à Dakar",
-        description: "Model Technologie forme les data analysts de demain à Dakar depuis 2023. Notre pédagogie : 100% pratique, projets réels, réseau alumni actif.",
+        description: "Model Technologie forme des professionnels à la data et à l'IA à Dakar depuis 2023 : cas réels, formateurs praticiens, 10 participants maximum par cohorte.",
         path:        "/a-propos",
     },
     contact: {
@@ -129,18 +129,18 @@ export const PAGE_SEO = {
         path:        "/contact",
     },
     coaching: {
-        title:       "Coaching individuel Excel & Power BI à Dakar",
-        description: "Coaching 1:1 sur vos propres fichiers Excel et Power BI. Appel diagnostic offert, séances en visio ou à Dakar.",
+        title:       "Coaching individuel Excel & Power BI + PL-300",
+        description: "Séances individuelles en ligne sur vos propres fichiers : coaching Excel (6 ou 10 séances) ou Power BI avec préparation à la certification PL-300.",
         path:        "/coaching",
     },
     simulateur: {
         title:       "Simulateur PL-300 — Préparez la certification Power BI Data Analyst",
-        description: "Examens blancs chronométrés, entraînement par domaine et résultats par compétence pour préparer le PL-300. Liste d'attente ouverte.",
+        description: "Examens blancs corrigés et notés pendant 2 mois, correction expliquée et score par domaine pour préparer la certification Microsoft PL-300.",
         path:        "/simulateur-pl-300",
     },
     entreprises: {
         title:       "Formations Data pour Entreprises à Dakar",
-        description: "Formations Excel, Power BI et data sur-mesure pour vos équipes. Diagnostic gratuit, facturation entreprise.",
+        description: "Formations Excel, Power BI, SQL et IA pour vos équipes. Diagnostic gratuit de 45 minutes, proposition chiffrée sous 72 h, convention et facture entreprise.",
         path:        "/entreprises",
     },
     ressources: {

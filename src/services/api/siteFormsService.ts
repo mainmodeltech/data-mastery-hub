@@ -18,6 +18,7 @@ export const TRAINING_NEEDS = [
   { code: "EXCEL_UPGRADE", label: "Mise à niveau Excel" },
   { code: "POWER_BI_CUSTOM", label: "Power BI sur mesure" },
   { code: "DATA_PATH_CUSTOM", label: "Parcours data sur mesure" },
+  { code: "PROMPT_ENGINEERING", label: "Prompt engineering (IA générative)" },
   { code: "UNDECIDED", label: "Je ne sais pas encore" },
 ] as const;
 

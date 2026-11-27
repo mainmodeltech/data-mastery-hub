@@ -50,7 +50,7 @@ export function CatalogueCard({ formation: f, cohort, today, lead = false, class
     >
       <div className={cn("flex flex-col gap-5", dark && "lg:col-span-7")}>
 
-        <h3 className={cn("font-heading font-extrabold leading-[1.1] tracking-[-0.02em] text-balance", lead ? "text-[clamp(26px,2.8vw,40px)]" : "text-2xl")}>
+        <h3 className={cn("font-heading font-extrabold leading-[1.1] tracking-[-0.02em] text-balance", lead ? "text-[clamp(22px,2.8vw,40px)]" : "text-xl sm:text-2xl")}>
           <Link to={`/formations/${f.slug}`} className="hover:underline hover:decoration-cta hover:underline-offset-4">{f.title}</Link>
         </h3>
         {f.tag && (

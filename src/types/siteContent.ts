@@ -173,7 +173,14 @@ export interface PageEntreprises {
     items: {
       title: string; tagline: string; description: string;
       public: string; format: string; duration: string; features: string[];
+      /** Tarif en une phrase (catalogue 2027) ; absent : rien n'est affiché. */
+      price?: string;
     }[];
+  };
+  /** Programmes types en intra (nom, contenu, durée, prix indicatif) : bloc masqué s'il est absent. */
+  programs?: {
+    title: string; note: string;
+    items: { name: string; content: string; duration: string; price: string }[];
   };
   method: { eyebrow: string; title: string; steps: { title: string; description: string }[] };
   /** `enabled` faux ou `name` vide = bloc masqué. */
@@ -291,6 +298,14 @@ export interface PageFormations {
   process: { eyebrow: string; title: string; steps: { title: string; description: string }[] };
   quiz: { title: string; description: string; cta: LinkItem };
   faq: FaqBlock;
+  /** Packs et option de certification (catalogue 2027) : bloc masqué s'il est absent. */
+  packs?: {
+    title: string; note: string; insteadOf: string;
+    items: { name: string; includes: string[]; price: string; instead: string }[];
+    option?: { title: string; price: string; text: string };
+  };
+  /** Modalités de paiement et d'ouverture des cohortes : bloc masqué s'il est absent. */
+  terms?: { title: string; items: { title: string; text: string }[] };
 }
 
 // ─── page.orientation ─────────────────────────────────────────────────────────
