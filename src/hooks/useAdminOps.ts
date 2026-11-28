@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
+import type { ManualCertificatePayload } from "@/lib/manualCertificate";
 import {
   certificateAdminService,
   emailLogAdminService,
@@ -70,6 +71,15 @@ export function useIssueCertificate() {
     mutationFn: ({ sessionId, learnerId, force, reason }: { sessionId: string; learnerId: string; force?: boolean; reason?: string }) =>
       certificateAdminService.issue(sessionId, learnerId, { force, reason }),
     onSuccess: () => qc.invalidateQueries({ queryKey: OPS_KEYS.certificates }),
+  });
+}
+
+/** Certificat saisi à la main (personne absente de la base) : valide aussitôt, il rejoint la liste et les compteurs. */
+export function useIssueManualCertificate() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (payload: ManualCertificatePayload) => certificateAdminService.issueManual(payload),
+    onSuccess: () => { qc.invalidateQueries({ queryKey: OPS_KEYS.certificates }); qc.invalidateQueries({ queryKey: ["admin", "stats"] }); },
   });
 }
 

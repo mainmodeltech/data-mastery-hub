@@ -3,6 +3,7 @@
  * Contrats : modeltech-backend AdminInvoiceController, AdminCertificateController, AdminEmailLogController.
  * Les réponses sont enveloppées dans ApiResponse<T> (listes paginées : `pagination`).
  */
+import type { ManualCertificatePayload } from "@/lib/manualCertificate";
 import { httpClient } from "@/services/httpClient";
 
 interface ApiResponse<T> {
@@ -82,13 +83,20 @@ export const invoiceAdminService = {
 export interface AdminCertificate {
   id: string;
   publicId: string;
-  learnerId: string;
+  /** Vide pour un certificat saisi à la main (`manual`) : la personne n'a pas de compte. */
+  learnerId: string | null;
   learnerName: string;
-  learnerEmail: string;
-  formationId: string;
+  learnerEmail: string | null;
+  formationId: string | null;
   formationTitle: string;
-  sessionId: string;
+  sessionId: string | null;
   sessionName: string | null;
+  /** Saisi à la main, sans compte apprenant : aucun e-mail possible, on partage le lien de vérification. */
+  manual: boolean;
+  periodStart: string | null;
+  periodEnd: string | null;
+  /** Lien « Ajouter à mon profil LinkedIn » (certificats valides). */
+  linkedInUrl: string | null;
   issuedAt: string;
   /** Date à laquelle l'apprenant est devenu éligible (certificat « à valider »). */
   eligibleAt?: string | null;
@@ -109,6 +117,10 @@ export const certificateAdminService = {
   /** Délivre le certificat d'un apprenant ; `force` + motif pour déroger aux conditions (ADMIN / SUPER_ADMIN). */
   issue: async (sessionId: string, learnerId: string, options: { force?: boolean; reason?: string } = {}): Promise<AdminCertificate> =>
     (await httpClient.post<ApiResponse<AdminCertificate>>(`/admin/sessions/${sessionId}/learners/${learnerId}/certificate`, options)).data,
+
+  /** Délivre un certificat saisi à la main (personne absente de la base) : valide aussitôt, aucun e-mail. Droit de dérogation requis. */
+  issueManual: async (payload: ManualCertificatePayload): Promise<AdminCertificate> =>
+    (await httpClient.post<ApiResponse<AdminCertificate>>("/admin/certificates/manual", payload)).data,
 
   revoke: async (publicId: string, reason: string): Promise<AdminCertificate> =>
     (await httpClient.post<ApiResponse<AdminCertificate>>(`/admin/certificates/${encodeURIComponent(publicId)}/revoke`, { reason })).data,

@@ -14,6 +14,9 @@ export interface PublicCertificate {
   recipientName: string;
   formationTitle: string;
   durationLabel: string | null;
+  /** Période de la formation (AAAA-MM-JJ), quand elle est renseignée. */
+  periodStart?: string | null;
+  periodEnd?: string | null;
   skills: string[];
   includesProject: boolean;
   issuedAt: string;
