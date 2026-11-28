@@ -17,6 +17,14 @@ export const ENTREPRISES_UI = {
     requiredNote: "* Champs obligatoires",
   },
   trust: { alumni: "Nos alumni travaillent chez" },
+  programCta: "Demander ce programme",
+  /** Programme type (nom saisi dans l'administration) → besoin du formulaire, pour le préremplir. Un nom inconnu laisse le choix au visiteur. */
+  programNeeds: {
+    "socle excel commun": "EXCEL_UPGRADE",
+    "power bi pour les métiers": "POWER_BI_CUSTOM",
+    "de la donnée à la décision": "DATA_PATH_CUSTOM",
+    "prompt engineering": "PROMPT_ENGINEERING",
+  } as Record<string, string>,
   testimonialsTitle: "Des professionnels formés chez nous",
   methodCta: "Demander mon diagnostic gratuit",
   closing: {

@@ -359,7 +359,7 @@ export default function BootcampForm() {
             </Field>
             <Field label="Ordre d'affichage" htmlFor="f-order" hint="0 = en premier"><input id="f-order" type="number" min={0} className={inputClass} value={form.displayOrder} onChange={(e) => set("displayOrder", Number(e.target.value))} /></Field>
           </div>
-          <Field label="Certification préparée" htmlFor="f-certprep" hint="Ex. PL-300, PSM I"><input id="f-certprep" className={inputClass} value={form.certificationPrep} onChange={(e) => set("certificationPrep", e.target.value)} /></Field>
+          <Field label="Certification préparée" htmlFor="f-certprep" hint="Ex. PL-300"><input id="f-certprep" className={inputClass} value={form.certificationPrep} onChange={(e) => set("certificationPrep", e.target.value)} /></Field>
           <Field label="Métiers visés" htmlFor="f-roles" hint="Alimente le filtre « Métier » du catalogue. Entrée pour ajouter."><ChipList id="f-roles" values={form.targetRoles} onChange={(v) => set("targetRoles", v)} placeholder="Banque & Finance" /></Field>
           {others.length > 0 && (
             <fieldset className="flex flex-col gap-2">

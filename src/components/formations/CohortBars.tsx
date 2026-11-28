@@ -16,6 +16,8 @@ export const TOP = "rounded-t-[56px]";
 const dateShort = (iso: string | null) =>
   iso ? new Date(iso).toLocaleDateString("fr-FR", { day: "numeric", month: "short" }) : "Date à venir";
 
+const deadlineShort = (iso: string) => new Date(iso).toLocaleDateString("fr-FR", { day: "numeric", month: "long" });
+
 interface Props {
   cohorts: FlatSession[];
   today: string;
@@ -56,12 +58,13 @@ export function CohortBars({ cohorts, today, onApply }: Props) {
                 <p className="font-heading text-[40px] font-extrabold leading-none">{dateShort(s.startDate)}</p>
                 <p className="mt-3 line-clamp-3 font-heading text-base font-bold leading-snug">{s.formationTitle}</p>
                 <p className={cn("mt-2 text-sm", lead ? "text-white/90" : "text-ink-secondary")}>{s.schedule}</p>
+                {s.registrationDeadline && <p className="mt-1 text-sm font-semibold">{UI.registrationUntil} {deadlineShort(s.registrationDeadline)}</p>}
 
                 <div className="mt-auto flex flex-col gap-3 pt-5">
                   {price && (
-                    <p className="font-heading text-xl font-bold">
+                    <p className="flex flex-wrap items-baseline gap-x-2 font-heading text-xl font-bold">
                       {price}
-                      {regular && <span className={cn("ml-2 text-sm font-medium line-through", lead ? "text-white/80" : "text-ink-secondary")}>{regular}</span>}
+                      {regular && <span className={cn("text-sm font-medium line-through", lead ? "text-white/80" : "text-ink-secondary")}>{regular}</span>}
                     </p>
                   )}
                   <p className={cn("text-sm font-semibold", isScarce(s) && !lead && "text-cta")}>

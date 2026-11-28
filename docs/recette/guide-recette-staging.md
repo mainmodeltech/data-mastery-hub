@@ -455,6 +455,26 @@ Tester sur ordinateur **et** sur téléphone, avec un compte apprenant et un com
 | P150 | **Mot de passe oublié ?** puis `/reinitialiser-mot-de-passe` depuis l'e-mail | Même mise en page que la connexion ; confirmation identique que l'adresse existe ou non ; après le changement, retour automatique à la connexion | ☐ |
 | P151 | Sur téléphone, avec le bouton Google activé | Aucun défilement horizontal ; le bouton Google s'adapte à la largeur de l'écran ; « Pas encore inscrit ? » mène au catalogue | ☐ |
 
+### Catalogue 2027 : contenus, tarifs et formations
+
+Faire d'abord la mise en ligne décrite dans `docs/product/catalogue-2027-mise-en-oeuvre.md` (contenus restaurés, script SQL exécuté). Comparer chaque page au catalogue du 27 novembre 2026.
+
+| # | Étapes | Résultat attendu | OK / KO |
+|---|---|---|:-:|
+| P152 | Ouvrir l'accueil | « La data au service de votre métier », chiffres 50+ alumni et 10 places maximum, entreprises des alumni en texte, bloc IA générative ; **aucune** mention « 90 % », PSM I, CAPM, ni citation d'Emmanuel Bouadi | ☐ |
+| P153 | Ouvrir `/formations` | Quatre formations : Power BI 150 000, Excel VBA 100 000, Data Analyst 175 000, Prompt engineering 100 000 FCFA ; onglets Data & BI et IA générative (pas d'onglet vide) ; packs 220 000 et 280 000 FCFA ; modalités (60/40, early-bird, 6 inscrits) | ☐ |
+| P154 | Ouvrir chaque fiche | Accroche, public, prérequis, objectifs, programme semaine par semaine (ou module par module), livrable, chiffres du catalogue ; Prompt engineering décrit ses trois formats | ☐ |
+| P155 | `/coaching` | Trois formules : 120 000, 180 000 et 250 000 FCFA ; plus d'« appel de 20 minutes offert » ni de « 3 places par semaine » ; chaque formule préremplit la demande | ☐ |
+| P156 | `/entreprises` | Inter-entreprise, Intra-entreprise, Offre Campus avec leurs prix ; programmes types avec prix indicatifs ; un clic sur « Demander ce programme » présélectionne le besoin (dont « Prompt engineering (IA générative) ») ; l'envoi du formulaire fonctionne pour chaque besoin | ☐ |
+| P157 | `/simulateur-pl-300` | Un seul forfait à 35 000 FCFA, 60 jours ; « Acheter ce forfait » ouvre l'achat au bon prix ; plus de forfaits Essentiel / Pro + coaching ; le nombre d'examens blancs affiché est celui réglé par la Direction | ☐ |
+| P158 | `/a-propos`, `/alumni`, `/orientation` | Chiffres du catalogue ; fondateur Patrick Lionnel Dooko ; aucun faux témoignage ni promesse d'emploi dans les résultats du quiz | ☐ |
+| P159 | Sources de la page d'accueil (« Afficher le code source » ou résultat Google après indexation) | Titre et description du catalogue, téléphone +221 78 862 52 38, **aucune note ni avis** dans les données structurées | ☐ |
+| P160 | Une formation sans cohorte ouverte | « Être prévenu » partout ; dès qu'une cohorte est créée, « Candidater » apparaît avec son tarif early-bird tant que sa date limite n'est pas passée | ☐ |
+| P161 | Cohorte du 5 janvier 2027 (après le script SQL) | Accueil, catalogue, fiches : « Prochaine cohorte le 5 janvier 2027 · inscriptions jusqu'au 31 décembre 2026 », 10 places, early-bird visible jusqu'au 21 décembre puis tarif normal ; Power BI en premier ; le 1er janvier, plus de « Candidater » | ☐ |
+| P162 | Slogan de fin d'année (accueil et catalogue) | « Cette fin d'année, décide d'investir sur toi : booste ta carrière et prends une formation avec nous. » sous le sous-titre ; modifiable dans *Pages du site* | ☐ |
+| P163 | Catalogue : packs, formats du Prompt engineering, « Et aussi » | Deux packs, trois formats (particulier, early-bird, entreprise), coaching (3 formules), simulateur (35 000 FCFA), entreprises (tarifs) ; les prix sont ceux saisis dans chaque page | ☐ |
+| P164 | Catalogue filtré sur un seul domaine (ex. IA générative) | La carte unique occupe toute la largeur en deux colonnes (description, atouts, faits à gauche ; cohorte, prix, boutons à droite) : pas d'espace vide | ☐ |
+
 ### Espace apprenant
 
 | # | Étapes | Résultat attendu | OK / KO |

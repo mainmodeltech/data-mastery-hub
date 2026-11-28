@@ -43,6 +43,16 @@ export function openCohorts<T extends CohortLike>(sessions: T[], today: string):
     .sort((a, b) => (a.startDate ?? "9999").localeCompare(b.startDate ?? "9999"));
 }
 
+/**
+ * Les cohortes ouvertes, de la plus proche à la plus lointaine ; à date égale (plusieurs formations qui démarrent le même jour), dans l'ordre
+ * d'affichage des formations : la formation phare passe en premier.
+ */
+export function openCohortsByOrder<T extends CohortLike>(sessions: T[], today: string, formationOrder: (formationId: string) => number): T[] {
+  return openCohorts(sessions, today).sort(
+    (a, b) => (a.startDate ?? "9999").localeCompare(b.startDate ?? "9999") || formationOrder(a.formationId) - formationOrder(b.formationId),
+  );
+}
+
 /** La prochaine cohorte ouverte de chaque formation (clé : id de la formation). */
 export function nextOpenByFormation<T extends CohortLike>(sessions: T[], today: string): Map<string, T> {
   const map = new Map<string, T>();

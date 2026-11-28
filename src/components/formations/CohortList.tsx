@@ -10,6 +10,8 @@ import { cohortPrice, isScarce, pluralSpots, spotsLabel, spotsLeft } from "@/lib
 import { cn } from "@/lib/utils";
 import type { FlatSession } from "@/types/formation.type";
 
+const deadlineShort = (iso: string) => new Date(iso).toLocaleDateString("fr-FR", { day: "numeric", month: "long" });
+
 interface Props {
   cohorts: FlatSession[];
   today: string;
@@ -42,6 +44,7 @@ export function CohortList({ cohorts, today, onApply }: Props) {
               <p className="mt-1 text-sm text-ink-secondary">
                 {[s.domainName, s.schedule, s.location].filter(Boolean).join(" · ")}
               </p>
+              {s.registrationDeadline && <p className="mt-1 text-sm font-semibold text-navy">{UI.registrationUntil} {deadlineShort(s.registrationDeadline)}</p>}
             </div>
 
             <p className={cn("text-base font-semibold text-navy", isScarce(s) && "text-cta")}>

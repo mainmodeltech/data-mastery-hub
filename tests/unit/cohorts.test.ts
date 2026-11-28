@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 
 import {
-  cohortPrice, fillRate, isOpenCohort, isScarce, nextOpenByFormation, openCohorts, pluralSpots, spotsLeft, type CohortLike,
+  cohortPrice, fillRate, isOpenCohort, isScarce, nextOpenByFormation, openCohorts, openCohortsByOrder, pluralSpots, spotsLeft, type CohortLike,
 } from "../../src/lib/cohorts.ts";
 
 const TODAY = "2026-11-03";
@@ -72,4 +72,15 @@ test("le tarif early-bird ne s'applique que jusqu'à sa date limite", () => {
   assert.deepEqual(cohortPrice({ price: null, earlyBirdPrice: null, earlyBirdDeadline: null }, TODAY, "300 000 FCFA"), {
     price: "300 000 FCFA", regular: null, until: null,
   });
+});
+
+test("à date égale, la formation phare (ordre d'affichage le plus bas) passe en premier", () => {
+  const order: Record<string, number> = { pbi: 0, vba: 1, da: 2 };
+  const list = [
+    cohort({ id: "da", formationId: "da", startDate: "2027-01-05" }),
+    cohort({ id: "later", formationId: "pbi", startDate: "2027-02-02" }),
+    cohort({ id: "vba", formationId: "vba", startDate: "2027-01-05" }),
+    cohort({ id: "pbi", formationId: "pbi", startDate: "2027-01-05" }),
+  ];
+  assert.deepEqual(openCohortsByOrder(list, TODAY, (id) => order[id] ?? 99).map((s) => s.id), ["pbi", "vba", "da", "later"]);
 });

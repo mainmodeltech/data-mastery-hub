@@ -223,7 +223,6 @@ export const STATIC_BY_CATEGORY: Record<string, StaticEnrichment> = {
         outcomes: [
             { stat: "3+", label: "projets dans le portfolio" },
             { stat: "10 sem.", label: "du zéro à l'opérationnel" },
-            { stat: "90%", label: "trouvent un poste en 3 mois" },
         ],
         testimonial: {
             name: "Joseph Yacine DIASSO",

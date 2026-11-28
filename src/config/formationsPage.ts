@@ -13,6 +13,7 @@ export const FORMATIONS_UI = {
   browse: "Voir toutes les formations",
   full: "Complet",
   cohortsTitle: "Prochaines cohortes",
+  registrationUntil: "Inscriptions jusqu'au",
   cohortsHint: "Plus la barre monte, plus la cohorte se remplit.",
   noCohort: "Aucune cohorte n'est ouverte pour le moment.",
   noCohortAction: "Dites-nous ce qui vous intéresse, nous vous prévenons dès l'ouverture.",

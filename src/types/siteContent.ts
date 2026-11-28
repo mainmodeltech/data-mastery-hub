@@ -71,7 +71,10 @@ export interface PageContact {
 
 export interface PageHome {
   hero: {
+    /** badgeOpen peut contenir {start} et {deadline} : date de la prochaine cohorte et fin des inscriptions. */
     badgeOpen: string; badgeClosed: string;
+    /** Slogan de campagne (facultatif). */
+    slogan?: string;
     titleMobile: { before: string; accent: string }; subtitleMobile: string;
     titleDesktop: { before: string; accent: string }; subtitleDesktop: string;
     primaryOpen: string; primaryClosed: string;
@@ -173,7 +176,14 @@ export interface PageEntreprises {
     items: {
       title: string; tagline: string; description: string;
       public: string; format: string; duration: string; features: string[];
+      /** Tarif en une phrase (catalogue 2027) ; absent : rien n'est affiché. */
+      price?: string;
     }[];
+  };
+  /** Programmes types en intra (nom, contenu, durée, prix indicatif) : bloc masqué s'il est absent. */
+  programs?: {
+    title: string; note: string;
+    items: { name: string; content: string; duration: string; price: string }[];
   };
   method: { eyebrow: string; title: string; steps: { title: string; description: string }[] };
   /** `enabled` faux ou `name` vide = bloc masqué. */
@@ -285,12 +295,33 @@ export interface PageMasterclass {
 // ─── page.formations ──────────────────────────────────────────────────────────
 
 export interface PageFormations {
-  hero: { eyebrow: string; title: string; description: string; image: string; imageAlt: string };
+  hero: { eyebrow: string; title: string; description: string; image: string; imageAlt: string; /** Slogan de campagne (facultatif). */ slogan?: string };
   domains: { eyebrow: string; title: string; loading: string; empty: string; partnerLine: string; internalLine: string };
   calendar: { eyebrow: string; title: string; description: string };
   process: { eyebrow: string; title: string; steps: { title: string; description: string }[] };
   quiz: { title: string; description: string; cta: LinkItem };
   faq: FaqBlock;
+  /** Packs et option de certification (catalogue 2027) : bloc masqué s'il est absent. */
+  packs?: {
+    title: string; note: string; insteadOf: string;
+    items: { name: string; includes: string[]; price: string; instead: string }[];
+    option?: { title: string; price: string; text: string };
+  };
+  /** Formats d'une formation (ex. Prompt engineering : Express, Standard, Étalé), affichés sur le catalogue et sur la fiche de la formation `slug`. */
+  formats?: {
+    slug: string; title: string; intro: string; note: string;
+    labels: { forWho: string; individual: string; earlyBird: string; company: string; recommended: string };
+    items: { name: string; schedule: string; forWho: string; individual: string; earlyBird: string; company: string; recommended: boolean }[];
+  };
+  /** Le reste de l'offre (coaching, simulateur, entreprises), résumé avec les prix de leurs pages. */
+  more?: {
+    title: string;
+    coaching: { title: string; text: string; cta: string };
+    simulator: { title: string; text: string; cta: string };
+    companies: { title: string; text: string; cta: string };
+  };
+  /** Modalités de paiement et d'ouverture des cohortes : bloc masqué s'il est absent. */
+  terms?: { title: string; items: { title: string; text: string }[] };
 }
 
 // ─── page.orientation ─────────────────────────────────────────────────────────

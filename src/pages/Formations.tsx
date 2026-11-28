@@ -16,6 +16,8 @@ import { ClosingBand } from "@/components/formations/ClosingBand";
 import { CatalogueFilters, EMPTY_FILTERS, type FormationFilters } from "@/components/formations/CatalogueFilters";
 import { CohortBars, TOP } from "@/components/formations/CohortBars";
 import { CohortList } from "@/components/formations/CohortList";
+import { FormatTiles } from "@/components/formations/FormatTiles";
+import { MoreOffers } from "@/components/formations/MoreOffers";
 import { StickyApplyBar } from "@/components/formations/StickyApplyBar";
 import { HeroVideo } from "@/components/home/HeroVideo";
 import { HomeFaq } from "@/components/home/HomeFaq";
@@ -27,7 +29,7 @@ import { FORMATIONS_UI as UI } from "@/config/formationsPage";
 import { useAllFormationSessions, useDomains, useFormations } from "@/hooks/useFormations";
 import { useSiteContent } from "@/hooks/useSiteContent";
 import { usePublishedTestimonials } from "@/hooks/useTestimonials";
-import { nextOpenByFormation, openCohorts, todayIso } from "@/lib/cohorts";
+import { nextOpenByFormation, openCohortsByOrder, todayIso } from "@/lib/cohorts";
 import { cn } from "@/lib/utils";
 import type { FlatSession, Formation } from "@/types/formation.type";
 import "@/styles/home.css";
@@ -54,6 +56,9 @@ export default function Formations() {
   const { data: testimonials = [] } = usePublishedTestimonials();
   const { content: c } = useSiteContent("page.formations");
   const { content: company } = useSiteContent("site.company");
+  const { content: coachingContent } = useSiteContent("page.coaching");
+  const { content: simulatorContent } = useSiteContent("page.simulateur");
+  const { content: companiesContent } = useSiteContent("page.entreprises");
   const [filters, setFilters] = useState<FormationFilters>(EMPTY_FILTERS);
   const [applying, setApplying] = useState<Applying | null>(null);
   const [searchParams] = useSearchParams();
@@ -65,7 +70,8 @@ export default function Formations() {
   useReveal(root);
 
   const today = todayIso();
-  const open = useMemo(() => openCohorts(sessions, today), [sessions, today]);
+  const formationOrder = useMemo(() => new Map(formations.map((f) => [f.id, f.displayOrder])), [formations]);
+  const open = useMemo(() => openCohortsByOrder(sessions, today, (id) => formationOrder.get(id) ?? 99), [sessions, today, formationOrder]);
   const nextByFormation = useMemo(() => nextOpenByFormation(sessions, today), [sessions, today]);
   const soonest = open[0] ?? null;
 
@@ -92,13 +98,14 @@ export default function Formations() {
     if (formation && session) setApplying({ formation, session });
   }, [searchParams, formations, sessions, nextByFormation]);
 
-  const catalogueDomains = domains.filter((d) => !d.comingSoon);
-  const soonDomains = domains.filter((d) => d.comingSoon);
   const counts = useMemo(() => {
     const m: Record<string, number> = {};
     for (const f of formations) m[f.domainId] = (m[f.domainId] ?? 0) + 1;
     return m;
   }, [formations]);
+  // Un domaine sans formation publiée n'a pas d'onglet (il ne ferait que des résultats vides)
+  const catalogueDomains = domains.filter((d) => !d.comingSoon && (counts[d.id] ?? 0) > 0);
+  const soonDomains = domains.filter((d) => d.comingSoon);
   const targetRoles = useMemo(() => Array.from(new Set(formations.flatMap((f) => f.targetRoles))).sort(), [formations]);
 
   const filtered = useMemo(
@@ -144,6 +151,9 @@ export default function Formations() {
               </h1>
               {c?.hero.description && (
                 <p className="home-hero-in max-w-xl text-lg leading-relaxed text-white/90" style={delay(40)}>{c.hero.description}</p>
+              )}
+              {c?.hero.slogan && (
+                <p className="home-hero-in max-w-xl font-heading text-xl font-bold leading-snug text-cta-on-navy" style={delay(70)}>{c.hero.slogan}</p>
               )}
               <div className="home-hero-in flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-center" style={delay(100)}>
                 {soonest ? (
@@ -217,6 +227,7 @@ export default function Formations() {
                     formation={f}
                     cohort={nextByFormation.get(f.id) ?? null}
                     today={today}
+                    wide={rest.length === 1 || (lastSpan && i === rest.length - 1)}
                     className={cn("reveal", lastSpan && i === rest.length - 1 && "lg:col-span-2")}
                     onApply={(fm, s) => apply(fm.id, s)}
                   />
@@ -233,6 +244,56 @@ export default function Formations() {
             </p>
           )}
         </section>
+
+        {/* Packs et option de certification (masqués tant que le contenu n'en définit pas) */}
+        {c?.packs && c.packs.items.length > 0 && (
+          <section className={cn(SECTION, "bg-surface-sand pt-16 text-navy lg:pt-20")}>
+            <h2 className={cn(H2, "reveal")}>{c.packs.title}</h2>
+            <ul className="mt-10 grid gap-4 lg:grid-cols-2 lg:gap-6">
+              {c.packs.items.map((pack, i) => (
+                <li key={pack.name} className={cn(TOP, "reveal flex flex-col gap-4 bg-white p-6 pt-14 lg:p-8 lg:pt-16")} style={delay(i * 90)}>
+                  <h3 className="font-heading text-xl font-extrabold leading-tight sm:text-2xl">{pack.name}</h3>
+                  <p className="font-heading text-[40px] font-extrabold leading-none">
+                    {pack.price}
+                    <span className="ml-3 text-base font-medium text-ink-secondary">{c.packs?.insteadOf} <span className="line-through">{pack.instead}</span></span>
+                  </p>
+                  <ul className="mt-auto flex flex-col gap-2">
+                    {pack.includes.map((x) => (
+                      <li key={x} className="flex items-start gap-3 text-base text-ink-secondary">
+                        <span className="mt-1.5 h-4 w-2 shrink-0 rounded-t-full bg-cta" aria-hidden="true" />
+                        {x}
+                      </li>
+                    ))}
+                  </ul>
+                </li>
+              ))}
+            </ul>
+            <p className="reveal mt-6 max-w-3xl text-base text-ink-secondary">{c.packs.note}</p>
+            {c.packs.option && (
+              <div className={cn(TOP, "reveal mt-8 flex flex-col gap-3 bg-navy p-6 pt-14 text-white lg:p-8 lg:pt-16")}>
+                <h3 className="font-heading text-xl font-extrabold leading-tight sm:text-2xl">{c.packs.option.title}</h3>
+                <p className="font-heading text-[40px] font-extrabold leading-none text-cta-on-navy">{c.packs.option.price}</p>
+                <p className="max-w-[60ch] text-base leading-relaxed text-white/90">{c.packs.option.text}</p>
+              </div>
+            )}
+          </section>
+        )}
+
+        {/* Formats d'une formation (Prompt engineering : Express, Standard, Étalé) */}
+        {c?.formats && c.formats.items.length > 0 && (
+          <section id="formats" className={cn(SECTION, "scroll-mt-20 text-navy")}>
+            <h2 className={cn(H2, "reveal mb-6")}>{c.formats.title}</h2>
+            <FormatTiles formats={c.formats} />
+          </section>
+        )}
+
+        {/* Le reste de l'offre : coaching, simulateur, entreprises et écoles, avec leurs prix */}
+        {c?.more && (coachingContent || simulatorContent || companiesContent) && (
+          <section id="offre" className={cn(SECTION, "scroll-mt-20 bg-surface-sand pt-16 text-navy lg:pt-20")}>
+            <h2 className={cn(H2, "reveal")}>{c.more.title}</h2>
+            <MoreOffers more={c.more} coaching={coachingContent} simulator={simulatorContent} companies={companiesContent} />
+          </section>
+        )}
 
         {/* La salle : des visages, deux barres de hauteurs différentes */}
         <section className="px-5 pb-20 lg:px-20 lg:pb-24">
@@ -294,6 +355,21 @@ export default function Formations() {
             )}
           </div>
         </section>
+
+        {/* Modalités de paiement et d'ouverture (masquées tant que le contenu n'en définit pas) */}
+        {c?.terms && c.terms.items.length > 0 && (
+          <section className={cn(SECTION, "pt-0 text-navy lg:pt-0")}>
+            <h2 className={cn(H2, "reveal")}>{c.terms.title}</h2>
+            <ul className="mt-10 grid gap-3 sm:grid-cols-2 lg:grid-cols-3 lg:gap-4">
+              {c.terms.items.map((t, i) => (
+                <li key={t.title} className="reveal rounded-2xl bg-surface-sand p-6" style={delay(i * 70)}>
+                  <h3 className="font-heading text-xl font-bold">{t.title}</h3>
+                  <p className="mt-2 text-base leading-relaxed text-ink-secondary">{t.text}</p>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
 
         {/* Après la candidature : les étapes montent comme des barres */}
         {steps.length > 0 && (

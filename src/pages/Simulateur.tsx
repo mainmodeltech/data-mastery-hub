@@ -137,7 +137,7 @@ function SimulateurBody({ c }: { c: PageSimulateur }) {
       {c.audience.items.length > 0 && (
         <section className={cn(SECTION, "text-navy")}>
           <h2 className={cn(H2, "reveal")}>{c.audience.title}</h2>
-          <ul className="mt-10 grid gap-3 sm:grid-cols-2 lg:grid-cols-4 lg:gap-4">
+          <ul className={cn("mt-10 grid gap-3 sm:grid-cols-2 lg:gap-4", c.audience.items.length === 3 ? "lg:grid-cols-3" : "lg:grid-cols-4")}>
             {c.audience.items.map((a, i) => (
               <li key={a.title} className={cn(TOP, "reveal bg-surface-sand p-6 pt-12")} style={delay(i * 70)}>
                 <h3 className="font-heading text-xl font-bold">{a.title}</h3>
@@ -216,7 +216,7 @@ function SimulateurBody({ c }: { c: PageSimulateur }) {
       {c.features.items.length > 0 && (
         <section className={cn(SECTION, "text-navy")}>
           <h2 className={cn(H2, "reveal")}>{c.features.title}</h2>
-          <ul className="mt-10 grid gap-3 sm:grid-cols-2 lg:grid-cols-3 lg:gap-4">
+          <ul className={cn("mt-10 grid gap-3 sm:grid-cols-2 lg:gap-4", c.features.items.length % 3 === 0 ? "lg:grid-cols-3" : "lg:grid-cols-2")}>
             {c.features.items.map((f, i) => (
               <li key={f.title} className={cn(TOP, "reveal bg-surface-sand p-6 pt-12")} style={delay(i * 70)}>
                 <h3 className="font-heading text-xl font-bold">{f.title}</h3>
@@ -233,7 +233,7 @@ function SimulateurBody({ c }: { c: PageSimulateur }) {
         <section id="forfaits" className={cn(SECTION, "scroll-mt-20 bg-surface-sand pt-16 text-navy lg:pt-20")}>
           <h2 className={cn(H2, "reveal")}>{c.plans.title}</h2>
           <p className="reveal mt-4 max-w-[60ch] text-base leading-relaxed text-ink-secondary" style={delay(40)}>{c.plans.note}</p>
-          <ul className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-4 lg:items-end lg:gap-4">
+          <ul className={cn("mt-12 grid gap-4 lg:items-end lg:gap-4", plans.length === 1 ? "max-w-xl" : "sm:grid-cols-2 lg:grid-cols-4")}>
             {plans.map((p, i) => {
               // Le prix affiché est celui que le serveur facturera ; à défaut (serveur injoignable), le texte de la page.
               const live = shop.data?.plans.find((x) => x.code === p.code);

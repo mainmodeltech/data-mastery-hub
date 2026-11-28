@@ -7,17 +7,20 @@ import { Link } from "react-router-dom";
 import { HeroVideo } from "@/components/home/HeroVideo";
 import { PeopleBars } from "@/components/home/PeopleBars";
 import { Button } from "@/components/shared";
+import { fill } from "@/lib/template";
 import type { PageHome } from "@/types/siteContent";
 
 interface Props {
   c: PageHome;
   /** Une cohorte est ouverte aux candidatures (donnée réelle de l'API). */
   cohortOpen: boolean;
+  /** Dates de cette cohorte, pour les variables {start} et {deadline} du badge (texte éditorial). */
+  dates?: { start: string | null; deadline: string | null };
 }
 
 const delay = (ms: number) => ({ ["--d" as string]: ms });
 
-export function HomeHero({ c, cohortOpen }: Props) {
+export function HomeHero({ c, cohortOpen, dates }: Props) {
   const h = c.hero;
   return (
     <section className="relative isolate overflow-hidden bg-navy-dark text-white">
@@ -35,6 +38,9 @@ export function HomeHero({ c, cohortOpen }: Props) {
             <span className="sm:hidden">{h.subtitleMobile}</span>
             <span className="hidden sm:inline">{h.subtitleDesktop}</span>
           </p>
+          {h.slogan && (
+            <p className="home-hero-in max-w-xl font-heading text-xl font-bold leading-snug text-cta-on-navy" style={delay(70)}>{h.slogan}</p>
+          )}
           <div className="home-hero-in flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-center" style={delay(100)}>
             <Button asChild variant="primary" shape="pill" size="lg" className="home-press">
               <a href="#cohorte">{cohortOpen ? h.primaryOpen : h.primaryClosed}</a>
@@ -45,7 +51,7 @@ export function HomeHero({ c, cohortOpen }: Props) {
           </div>
           <p className="home-hero-in flex items-center gap-3 text-base text-white/85" style={delay(160)}>
             <span className="h-4 w-2 shrink-0 rounded-t-full bg-cta-on-navy" aria-hidden="true" />
-            {cohortOpen ? h.badgeOpen : h.badgeClosed}
+            {cohortOpen ? fill(h.badgeOpen, { start: dates?.start, deadline: dates?.deadline }) : h.badgeClosed}
           </p>
           <Link to={h.quiz.href} className="home-hero-in w-fit text-sm text-white/80 underline underline-offset-4 hover:text-white" style={delay(200)}>
             {h.quiz.label}
