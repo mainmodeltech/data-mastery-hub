@@ -6,10 +6,11 @@
 import { useMemo, useState } from "react";
 import { format, parseISO } from "date-fns";
 import { fr } from "date-fns/locale";
-import { CheckCheck, Copy, ExternalLink, Eye, Loader2, Mail } from "lucide-react";
+import { CheckCheck, Copy, ExternalLink, Eye, Linkedin, Loader2, Mail, Plus } from "lucide-react";
 
 import { AdminLayout } from "@/components/admin/AdminLayout";
 import { ConfirmDialog, EmptyState, ErrorNotice, errorMessage, Pager, ReasonDialog } from "@/components/admin/AdminKit";
+import { ManualCertificateDialog } from "@/components/admin/ManualCertificateDialog";
 import { Button, Pill } from "@/components/shared";
 import { useAdminActions } from "@/hooks/useAdminStats";
 import {
@@ -22,6 +23,7 @@ import { certificateService } from "@/services/api/certificateService";
 import { certificateAdminService, type AdminCertificate } from "@/services/api/adminOpsService";
 
 const day = (iso: string | null | undefined) => (iso ? format(parseISO(iso), "d MMM yyyy", { locale: fr }) : "—");
+const period = (c: AdminCertificate) => (c.periodStart && c.periodEnd ? `du ${day(c.periodStart)} au ${day(c.periodEnd)}` : null);
 
 const TABS = [
   { key: "PENDING", label: "À valider" },
@@ -33,6 +35,8 @@ const TABS = [
 export default function AdminCertificats() {
   const { can } = useAuth();
   const canManage = can("CERTIFICATES_MANAGE");
+  // Sans compte ni condition vérifiée : même droit que la dérogation (le serveur le contrôle aussi)
+  const canIssueManually = can("CERTIFICATES_OVERRIDE");
   const { toast } = useToast();
   const todo = useAdminActions();
   const toValidate = todo.data?.certificatesToValidate ?? 0;
@@ -49,6 +53,7 @@ export default function AdminCertificats() {
   const [confirmingBatch, setConfirmingBatch] = useState(false);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [busy, setBusy] = useState<string | null>(null);
+  const [issuingManually, setIssuingManually] = useState(false);
 
   const certificates = useMemo(() => data?.items ?? [], [data]);
   const pendingOnPage = certificates.filter((c) => c.status === "PENDING");
@@ -98,7 +103,7 @@ export default function AdminCertificats() {
     setBusy(`mail-${c.publicId}`);
     try {
       await resend.mutateAsync(c.publicId);
-      toast({ title: "E-mail renvoyé", description: `Certificat renvoyé à ${c.learnerEmail}.` });
+      toast({ title: "E-mail renvoyé", description: c.learnerEmail ? `Certificat renvoyé à ${c.learnerEmail}.` : undefined });
     } catch (err) {
       toast({ title: "Envoi impossible", description: errorMessage(err), variant: "destructive" });
     } finally {
@@ -126,6 +131,11 @@ export default function AdminCertificats() {
             </Button>
           ))}
           <span className="flex-1" />
+          {canIssueManually && (
+            <Button type="button" size="sm" shape="rounded" variant={selected.size > 0 && status === "PENDING" ? "outline" : "navy"} onClick={() => setIssuingManually(true)}>
+              <Plus />Délivrer un certificat
+            </Button>
+          )}
           {canManage && status === "PENDING" && selected.size > 0 && (
             <Button type="button" size="sm" shape="rounded" variant="navy" onClick={() => setConfirmingBatch(true)}>
               <CheckCheck />Valider et envoyer la sélection ({selected.size})
@@ -146,7 +156,10 @@ export default function AdminCertificats() {
         ) : certificates.length === 0 ? (
           <EmptyState
             title={status === "PENDING" ? "Aucun certificat à valider" : "Aucun certificat"}
-            text="Un certificat apparaît ici dès qu'un apprenant remplit toutes les conditions (ou quand vous le délivrez depuis le suivi de session)."
+            text={`Un certificat apparaît ici dès qu'un apprenant remplit toutes les conditions (ou quand vous le délivrez depuis le suivi de session)${canIssueManually ? ", ou quand vous en saisissez un à la main pour une personne absente de la base" : ""}.`}
+            action={canIssueManually ? (
+              <Button type="button" size="sm" shape="rounded" variant="outline" onClick={() => setIssuingManually(true)}><Plus />Délivrer un certificat</Button>
+            ) : undefined}
           />
         ) : (
           <div className="overflow-x-auto rounded-card border border-[#E7E0D4] bg-white">
@@ -177,11 +190,14 @@ export default function AdminCertificats() {
                       )}
                       <td className="px-4 py-3">
                         <div className="font-medium text-ink">{c.learnerName}</div>
-                        <div className="text-xs text-ink-secondary">{c.learnerEmail}</div>
+                        {c.manual
+                          ? <div className="mt-0.5"><Pill variant="info">Saisi à la main</Pill></div>
+                          : <div className="text-xs text-ink-secondary">{c.learnerEmail}</div>}
                       </td>
                       <td className="px-4 py-3">
                         <div className="text-ink">{c.formationTitle}</div>
                         {c.sessionName && <div className="text-xs text-ink-secondary">{c.sessionName}</div>}
+                        {period(c) && <div className="text-xs text-ink-secondary">{period(c)}</div>}
                       </td>
                       <td className="px-4 py-3 text-ink-secondary">
                         {pending ? <>Éligible le {day(c.eligibleAt ?? c.issuedAt)}</> : <>Délivré le {day(c.issuedAt)}</>}
@@ -215,11 +231,18 @@ export default function AdminCertificats() {
                               {c.status !== "REVOKED" && (
                                 <>
                                   <Button type="button" variant="outline" shape="rounded" size="sm" disabled={busy === `pdf-${c.publicId}`} onClick={() => void downloadPdf(c)}>PDF</Button>
+                                  {c.linkedInUrl && (
+                                    <Button asChild variant="outline" shape="rounded" size="sm">
+                                      <a href={c.linkedInUrl} target="_blank" rel="noreferrer"><Linkedin /> LinkedIn</a>
+                                    </Button>
+                                  )}
                                   {canManage && (
                                     <>
-                                      <Button type="button" variant="outline" shape="rounded" size="sm" disabled={busy === `mail-${c.publicId}`} onClick={() => void sendAgain(c)}>
-                                        {busy === `mail-${c.publicId}` ? <Loader2 className="animate-spin" /> : <Mail />} Renvoyer
-                                      </Button>
+                                      {!c.manual && (
+                                        <Button type="button" variant="outline" shape="rounded" size="sm" disabled={busy === `mail-${c.publicId}`} onClick={() => void sendAgain(c)}>
+                                          {busy === `mail-${c.publicId}` ? <Loader2 className="animate-spin" /> : <Mail />} Renvoyer
+                                        </Button>
+                                      )}
                                       <Button type="button" variant="outline" shape="rounded" size="sm" className="border-transparent text-error" onClick={() => setRevoking(c)}>Révoquer</Button>
                                     </>
                                   )}
@@ -240,6 +263,13 @@ export default function AdminCertificats() {
         {data && <Pager page={data.pagination.page} totalPages={data.pagination.totalPages} totalElements={data.pagination.totalElements} onChange={setPage} />}
       </div>
 
+      {issuingManually && (
+        <ManualCertificateDialog
+          onClose={() => setIssuingManually(false)}
+          // Le certificat est valide aussitôt : on affiche l'onglet où il se trouve
+          onIssued={() => { setStatus("VALID"); setPage(0); setSelected(new Set()); }}
+        />
+      )}
       <ConfirmDialog
         open={!!confirming}
         onOpenChange={(o) => !o && setConfirming(null)}

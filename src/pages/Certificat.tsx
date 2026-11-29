@@ -4,7 +4,7 @@
  * l'indique clairement et n'offre plus de PDF.
  */
 import { Link, useParams } from "react-router-dom";
-import { format } from "date-fns";
+import { format, parseISO } from "date-fns";
 import { fr } from "date-fns/locale";
 import { AlertCircle, BadgeCheck, Download, Loader2, ShieldAlert } from "lucide-react";
 
@@ -17,6 +17,8 @@ import { saveBlob } from "@/lib/download";
 import { ApiError } from "@/services/httpClient";
 
 const date = (iso: string | null | undefined) => (iso ? format(new Date(iso), "d MMMM yyyy", { locale: fr }) : "—");
+/** Date sans heure (AAAA-MM-JJ) : lue en heure locale, pour ne jamais afficher la veille. */
+const plainDate = (iso: string) => format(parseISO(iso), "d MMMM yyyy", { locale: fr });
 
 function Frame({ children }: { children: React.ReactNode }) {
   return (
@@ -99,6 +101,12 @@ export default function Certificat() {
             <dt className="text-ink-secondary">Délivré le</dt>
             <dd className="font-semibold text-ink">{date(c.issuedAt)}</dd>
           </div>
+          {c.periodStart && c.periodEnd && (
+            <div className="flex flex-col gap-0.5">
+              <dt className="text-ink-secondary">Période de formation</dt>
+              <dd className="font-semibold text-ink">du {plainDate(c.periodStart)} au {plainDate(c.periodEnd)}</dd>
+            </div>
+          )}
           <div className="flex flex-col gap-0.5">
             <dt className="text-ink-secondary">Organisme</dt>
             <dd className="font-semibold text-ink">{c.issuer}</dd>

@@ -475,6 +475,23 @@ Faire d'abord la mise en ligne décrite dans `docs/product/catalogue-2027-mise-e
 | P163 | Catalogue : packs, formats du Prompt engineering, « Et aussi » | Deux packs, trois formats (particulier, early-bird, entreprise), coaching (3 formules), simulateur (35 000 FCFA), entreprises (tarifs) ; les prix sont ceux saisis dans chaque page | ☐ |
 | P164 | Catalogue filtré sur un seul domaine (ex. IA générative) | La carte unique occupe toute la largeur en deux colonnes (description, atouts, faits à gauche ; cohorte, prix, boutons à droite) : pas d'espace vide | ☐ |
 
+### Certificat saisi à la main (personne absente de la base)
+
+À utiliser pour une cohorte terminée dont les apprenants ne sont pas en base avec la formation « terminée ». Profil **Pédagogie** ou **Direction** (droit de dérogation) ; l'Admission, la Finance et le Formateur ne voient pas le bouton.
+
+| # | Étapes | Résultat attendu | OK / KO |
+|---|---|---|:-:|
+| P165 | *Certificats* → **Délivrer un certificat**, puis **Délivrer le certificat** sans rien saisir | Le nom et la formation sont signalés « obligatoires » ; rien n'est créé | ☐ |
+| P166 | Saisir un nom, choisir une formation du catalogue (la durée se remplit), une période, des compétences (une par ligne), le formateur, le projet final | Le **texte imprimé** en bas du formulaire se met à jour en direct, comme il sera sur le PDF | ☐ |
+| P167 | Délivrer le certificat | Écran de confirmation : numéro, **lien de vérification** (bouton Copier), *Ajouter à LinkedIn*, *Ouvrir la page de vérification*, *Télécharger le PDF* ; **aucun e-mail** n'est parti | ☐ |
+| P168 | Fermer, ouvrir l'onglet **Délivrés** | La ligne porte la pastille « Saisi à la main » et la période ; pas de bouton *Renvoyer* (aucun compte) ; *Lien*, *Vérifier*, *PDF*, *LinkedIn* et *Révoquer* fonctionnent | ☐ |
+| P169 | Ouvrir le lien de vérification **sans être connecté** | « Certificat authentique », nom, formation, **période de formation**, numéro, compétences, signataire ; aucune donnée de contact ; le PDF se télécharge et porte la période dans sa phrase | ☐ |
+| P170 | Délivrer **deux fois** le même nom, la même formation et la même période | Refus : « Un certificat identique existe déjà (numéro) » ; une autre période, ou une révocation préalable, est acceptée | ☐ |
+| P171 | Saisir une période incomplète (début seul), une fin avant le début, une date de délivrance future, plus de 6 compétences, un nom avec un caractère non latin (ex. 日本語) | Chaque erreur est signalée sous le champ concerné avant l'envoi | ☐ |
+| P172 | **Révoquer** le certificat saisi à la main, recharger la page de vérification | « Certificat révoqué » ; le PDF n'est plus disponible ; la ligne figure dans *Refusés / révoqués* | ☐ |
+| P173 | Se connecter avec un profil **Admissions**, **Finance** ou **Formateur** | Pas de bouton *Délivrer un certificat* ; l'appel direct à l'API est refusé (403) | ☐ |
+| P174 | *Journal d'audit* | Une ligne « Certificat délivré », marquée **dérogation**, avec « saisie manuelle, sans compte apprenant » et la période | ☐ |
+
 ### Espace apprenant
 
 | # | Étapes | Résultat attendu | OK / KO |
