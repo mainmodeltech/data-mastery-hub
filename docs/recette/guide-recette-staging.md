@@ -492,6 +492,23 @@ Faire d'abord la mise en ligne décrite dans `docs/product/catalogue-2027-mise-e
 | P173 | Se connecter avec un profil **Admissions**, **Finance** ou **Formateur** | Pas de bouton *Délivrer un certificat* ; l'appel direct à l'API est refusé (403) | ☐ |
 | P174 | *Journal d'audit* | Une ligne « Certificat délivré », marquée **dérogation**, avec « saisie manuelle, sans compte apprenant » et la période | ☐ |
 
+### Session : déconnexion après 15 minutes d'inactivité
+
+Pour le personnel **et** les apprenants. Jeton d'accès de 5 minutes, session renouvelée tant que la personne est active, fermée après 15 minutes sans action.
+
+| # | Étapes | Résultat attendu | OK / KO |
+|---|---|---|:-:|
+| SES1 | Se connecter, laisser la page ouverte **sans toucher** à la souris ni au clavier pendant 13 minutes | Une fenêtre **« Toujours là ? »** apparaît avec un compte à rebours de 2 minutes | ☐ |
+| SES2 | Cliquer sur **Rester connecté** (ou bouger la souris) | La fenêtre se ferme, la session continue, rien n'est perdu | ☐ |
+| SES3 | Laisser la fenêtre ouverte jusqu'à la fin du compte à rebours | Déconnexion ; la page de connexion affiche « Vous avez été déconnecté après 15 minutes d'inactivité… » | ☐ |
+| SES4 | Travailler normalement pendant plus de 30 minutes (naviguer, cliquer) | **Aucune** déconnexion ni fenêtre d'avertissement : la session se renouvelle toute seule | ☐ |
+| SES5 | Apprenant : regarder une vidéo de cours plus de 15 minutes sans toucher à rien | Pas de déconnexion : une vidéo ou un audio en lecture compte comme une activité | ☐ |
+| SES6 | Fermer l'onglet, revenir **après plus de 15 minutes**, rouvrir le site | La session n'est plus ouverte : écran de connexion (pas de reconnexion silencieuse) | ☐ |
+| SES7 | Fermer l'onglet, revenir **après moins de 10 minutes** | Reconnecté sans ressaisir le mot de passe | ☐ |
+| SES8 | Deux onglets ouverts : travailler dans l'un pendant 20 minutes, ne rien faire dans l'autre | Aucun des deux n'est déconnecté (l'activité est partagée entre onglets) | ☐ |
+| SES9 | Ordinateur mis en veille plus de 15 minutes puis réveillé | Déconnecté dès le réveil (la veille compte comme inactivité) | ☐ |
+| SES10 | Équipe technique : session de la base (`auth_sessions.expires_at`) | Toujours au plus 15 minutes après `last_used_at`, quelle que soit la variable `JWT_EXPIRATION` ou `AUTH_REFRESH_*` | ☐ |
+
 ### Espace apprenant
 
 | # | Étapes | Résultat attendu | OK / KO |
