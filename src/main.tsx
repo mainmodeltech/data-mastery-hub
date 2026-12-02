@@ -4,6 +4,7 @@ import "./index.css";
 import {GoogleReCaptchaProvider} from "react-google-recaptcha-v3";
 import { HelmetProvider } from "react-helmet-async";
 import { registerPwa } from "./lib/pwa";
+import { purgeOfflineCopies } from "./lib/purgeOfflineCopies";
 
 
 createRoot(document.getElementById("root")!).render(
@@ -15,3 +16,4 @@ createRoot(document.getElementById("root")!).render(
 );
 
 registerPwa();
+void purgeOfflineCopies();

@@ -10,7 +10,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { learnerService } from "@/services/api/learnerService";
 import { lowQualityEmbedUrl, useMediaPrefs } from "@/hooks/useMediaPrefs";
-import { useOfflineVideo } from "@/hooks/useOfflineVideo";
 import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
 import {
   ArrowLeft, ArrowRight, Check, Download, ListTree, Loader2, Lock, MessageCircle, Play, X,
@@ -131,7 +130,7 @@ function Notes({ lessonId }: { lessonId: string }) {
 }
 
 /** Modes de lecture : économie de données (chargement à la demande, basse qualité) et audio seul. */
-function MediaModeBar({ prefs, offline }: { prefs: ReturnType<typeof useMediaPrefs>; offline?: ReturnType<typeof useOfflineVideo> }) {
+function MediaModeBar({ prefs }: { prefs: ReturnType<typeof useMediaPrefs> }) {
   const chip = (active: boolean) =>
     `inline-flex min-h-[36px] items-center gap-1.5 rounded-pill border px-3.5 text-[0.8125rem] font-semibold ${
       active ? "border-navy bg-navy text-white" : "border-[#D6CEC0] bg-white text-navy"
@@ -144,28 +143,16 @@ function MediaModeBar({ prefs, offline }: { prefs: ReturnType<typeof useMediaPre
       <button type="button" aria-pressed={prefs.audioOnly} onClick={() => prefs.setAudioOnly(!prefs.audioOnly)} className={chip(prefs.audioOnly)}>
         Audio seul
       </button>
-      {offline && offline.state !== "unsupported" && offline.state !== "checking" && (
-        offline.state === "ready" ? (
-          <button type="button" onClick={() => void offline.remove()} className={chip(true)}>
-            Disponible hors ligne{offline.sizeLabel ? ` · ${offline.sizeLabel}` : ""} — retirer
-          </button>
-        ) : (
-          <button type="button" disabled={offline.state === "downloading"} onClick={() => void offline.download()} className={chip(false)}>
-            {offline.state === "downloading" ? "Téléchargement…" : offline.state === "error" ? "Téléchargement impossible — réessayer" : "Télécharger pour regarder hors ligne"}
-          </button>
-        )
-      )}
     </div>
   );
 }
 
-function LessonBody({ lesson, formationId, formationTitle, onProgress, onEnded, startAt }: {
-  lesson: Lesson; formationId: string; formationTitle: string; onProgress: (s: number) => void; onEnded: () => void; startAt: number;
+function LessonBody({ lesson, formationId, onProgress, onEnded, startAt }: {
+  lesson: Lesson; formationId: string; onProgress: (s: number) => void; onEnded: () => void; startAt: number;
 }) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const lastSent = useRef(0);
   const prefs = useMediaPrefs();
-  const offline = useOfflineVideo(lesson.type === "VIDEO" && !lesson.videoEmbedUrl ? lesson.videoUrl : null, { title: lesson.title, formationTitle });
   const [started, setStarted] = useState(false);
 
   useEffect(() => { setStarted(false); }, [lesson.id]);
@@ -214,10 +201,10 @@ function LessonBody({ lesson, formationId, formationTitle, onProgress, onEnded, 
         },
         onEnded,
       };
-      const source = offline.localUrl ?? lesson.videoUrl;
+      const source = lesson.videoUrl;
       return (
         <div className="flex flex-col gap-2">
-          <MediaModeBar prefs={prefs} offline={offline} />
+          <MediaModeBar prefs={prefs} />
           {prefs.audioOnly ? (
             <audio key={`${lesson.id}-${source}`} src={source} controls preload="none" className="w-full" {...progress} />
           ) : (
@@ -342,7 +329,6 @@ export default function CoursePlayer() {
       <LessonBody
         lesson={lesson}
         formationId={formationId}
-        formationTitle={course.content.title}
         startAt={position}
         onProgress={(s) => save(isDone, s)}
         onEnded={() => save(true, duration)}

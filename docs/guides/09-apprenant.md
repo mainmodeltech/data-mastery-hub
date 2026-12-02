@@ -18,7 +18,7 @@
 |---|---|
 | **Mon espace** | « Reprendre » la leçon en cours, **À faire cette semaine**, **prochains lives**, **mes formations** (progression), statistiques (heures suivies, leçons terminées, score moyen aux quiz), certificats |
 | **Mes formations** → lecteur de cours | Programme par modules, **vidéo / live / ressource / quiz**, onglets **Ressources, Description, Mes notes** (synchronisées entre appareils), **Poser une question** à l'équipe, **Terminer et suivant** |
-| **Modes de lecture** | **Économie de données** (la vidéo ne se charge qu'à la demande), **Audio seul**, **vidéos hors ligne** (si la vidéo est hébergée, pas YouTube/Vimeo) |
+| **Modes de lecture** | **Économie de données** (la vidéo ne se charge qu'à la demande), **Audio seul** |
 | **Évaluations** | Quiz avec chronomètre (reprise possible), correction affichée, **tentatives restantes**, **projet final** (dépôt de fichiers) |
 | **Calendrier & lives** | Les séances en direct : **Rejoindre**, **ajouter à son agenda** (.ics) |
 | **Ressources** | Les fichiers des formations |
@@ -26,7 +26,6 @@
 | **Mes paiements** | Échéances, **reçus PDF**, attestations d'inscription, **payer** une échéance en attente |
 | **Certificats** | Certificats **délivrés** : PDF, **lien de vérification**, bouton **LinkedIn** |
 | **Mon profil** | Informations personnelles, mot de passe |
-| **Hors ligne** | Vidéos téléchargées sur l'appareil |
 | Cloche | Notifications (réponse à une question, certificat, paiement…) |
 
 L'espace est pensé pour le **téléphone** (barre d'onglets en bas) et les **connexions lentes**.

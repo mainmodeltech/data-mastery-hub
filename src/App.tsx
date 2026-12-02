@@ -81,7 +81,6 @@ const AdminNewsletter = lazy(() => import('./pages/admin/AdminNewsletter'));
 const AdminContenus = lazy(() => import('./pages/admin/AdminContenus'));
 const AdminFactures = lazy(() => import('./pages/admin/AdminFactures'));
 const AdminCertificats = lazy(() => import('./pages/admin/AdminCertificats'));
-const EspaceHorsLigne = lazy(() => import('./pages/EspaceHorsLigne'));
 const EspaceCommunaute = lazy(() => import('./pages/EspaceCommunaute'));
 const AdminCommunaute = lazy(() => import('./pages/admin/AdminCommunaute'));
 const EspacePaiements = lazy(() => import('./pages/EspacePaiements'));
@@ -192,7 +191,6 @@ const App = () => (
                   {/* Lot 6 — évaluations (quiz, projet final, conditions du certificat) */}
                   <Route path="/espace/calendrier" element={<ProtectedRoute learnerArea><EspaceCalendrier /></ProtectedRoute>} />
                   <Route path="/espace/ressources" element={<ProtectedRoute learnerArea><EspaceRessources /></ProtectedRoute>} />
-                  <Route path="/espace/hors-ligne" element={<ProtectedRoute learnerArea><EspaceHorsLigne /></ProtectedRoute>} />
                   <Route path="/espace/communaute" element={<ProtectedRoute learnerArea><EspaceCommunaute /></ProtectedRoute>} />
                   <Route path="/espace/paiements" element={<ProtectedRoute learnerArea><EspacePaiements /></ProtectedRoute>} />
                   <Route path="/espace/profil" element={<ProtectedRoute learnerArea><EspaceProfil /></ProtectedRoute>} />

@@ -48,7 +48,7 @@ Ces actions passent par **Model Technologie** (pédagogie ou finance). La **part
 ## 5. Bonnes pratiques
 
 - **Droits d'auteur** : n'importer que des contenus dont vous détenez les droits.
-- **Vidéos** : privilégier Vimeo (lecture hors ligne possible pour l'apprenant si la vidéo est hébergée) ; vérifier que le lien est **public ou non répertorié**, pas privé.
+- **Vidéos** : privilégier Vimeo ; vérifier que le lien est **public ou non répertorié**, pas privé.
 - **Cohérence** : un module = un objectif ; 3 à 7 leçons ; un quiz de fin de module.
 - **Accessibilité** : sous-titres si possible ; ressources en formats courants (PDF, XLSX, PBIX).
 

@@ -10,7 +10,6 @@ Remplacez `<STAGING>` par l'adresse du site de staging que vous communique l'éq
 **Ce qui n'est PAS encore dans cette version** (ne le signalez pas comme anomalie) :
 - les profils **Financier** et **Manager** : ils sont spécifiés mais pas encore développés ; pour l'instant le rôle **Admin** cumule leurs droits ;
 - l'installation du site en application (PWA) ne se teste que sur le site en HTTPS ;
-- la lecture **hors ligne** ne fonctionne que pour les vidéos hébergées sur la plateforme (pas YouTube ni Vimeo) ;
 - la CGU / contrat de formation, les pages légales, la recherche globale, les notifications WhatsApp.
 
 **Double authentification (personnel).** Tout compte du back-office (Super Admin, Admin, Éditeur, Formateur, Partenaire) doit configurer une application d'authentification (Google Authenticator, Microsoft Authenticator, Authy, 1Password…) à sa **première connexion**, puis saisir un code à 6 chiffres à chaque connexion. Prévoyez votre téléphone et **notez les 10 codes de secours** affichés à la fin de la configuration (ils ne s'affichent qu'une fois). Les apprenants ne sont pas concernés.
@@ -504,7 +503,7 @@ Faire d'abord la mise en ligne décrite dans `docs/product/catalogue-2027-mise-e
 | 47 | **Calendrier & lives** : ajouter un live à son agenda (.ics) | Fichier téléchargé, importable | ☐ |
 | 48 | **Ressources** | Les fichiers des leçons s'ouvrent | ☐ |
 | 49 | **Communauté** : publier, répondre (un niveau), supprimer son message | Les autres apprenants de la même formation le voient ; le nom public est lisible | ☐ |
-| 50 | **Hors ligne** : télécharger une vidéo **hébergée**, couper le réseau, la lire | La vidéo se lit sans connexion ; les vidéos YouTube/Vimeo expliquent pourquoi elles ne sont pas disponibles | ☐ |
+| 50 | **Hors ligne retiré** : ouvrir une vidéo hébergée ; aller sur `/espace/hors-ligne` ; chez un apprenant qui avait téléchargé des vidéos, recharger le site | Plus aucun bouton « Télécharger pour regarder hors ligne » ni lien « Hors ligne » ; la page n’existe plus ; les copies déjà enregistrées sur l’appareil sont supprimées (la lecture normale en ligne fonctionne) | ☐ |
 | 51 | **Mes paiements** : échéances, télécharger un reçu PDF, payer une échéance en attente | PDF correct ; le lien de paiement s'ouvre | ☐ |
 | 52 | **Certificats** : télécharger le PDF, copier le lien de vérification, bouton LinkedIn | PDF avec QR ; lien valide | ☐ |
 | 53 | **Mon profil** : modifier les informations et le mot de passe | Enregistré ; l'ancien mot de passe ne marche plus | ☐ |
