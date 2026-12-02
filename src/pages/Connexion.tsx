@@ -66,6 +66,16 @@ export default function Connexion() {
       return false;
     }
   });
+  // Déconnecté par le site après 15 minutes sans activité : message dédié, affiché une seule fois
+  const [idle] = useState(() => {
+    try {
+      const flag = sessionStorage.getItem("session_idle") === "1";
+      if (flag) sessionStorage.removeItem("session_idle");
+      return flag;
+    } catch {
+      return false;
+    }
+  });
   const [rateLimited, setRateLimited] = useState(false);
   const [googleBroken, setGoogleBroken] = useState(false);
   const [resendIn, setResendIn] = useState(0);
@@ -192,7 +202,12 @@ export default function Connexion() {
             </>
           )}
 
-          {expired && !error && (
+          {idle && !error && (
+            <div role="status" className="rounded-xl bg-warning-bg px-4 py-3 text-base text-warning">
+              Vous avez été déconnecté après 15 minutes d'inactivité, pour protéger votre compte. Reconnectez-vous pour continuer.
+            </div>
+          )}
+          {expired && !idle && !error && (
             <div role="status" className="rounded-xl bg-warning-bg px-4 py-3 text-base text-warning">
               Votre session a expiré ou a été fermée. Reconnectez-vous pour continuer.
             </div>
