@@ -135,6 +135,15 @@ export function useRemindPayment() {
   return useMutation({ mutationFn: (id: string) => paymentAdminService.remind(id), onSuccess: refresh });
 }
 
+/** Prolonger la date limite d'une échéance en attente : l'accès d'une personne suspendue revient aussitôt. */
+export function useExtendDueDate() {
+  const refresh = useRefreshPipeline();
+  return useMutation({
+    mutationFn: ({ id, dueDate, reason }: { id: string; dueDate: string; reason: string }) => paymentAdminService.extendDueDate(id, { dueDate, reason }),
+    onSuccess: refresh,
+  });
+}
+
 // ─── Lien public ─────────────────────────────────────────────────────────────
 
 export function usePaymentLink(token: string | undefined) {

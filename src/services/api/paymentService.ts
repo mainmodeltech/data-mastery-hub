@@ -103,6 +103,14 @@ export const paymentAdminService = {
   remind: async (paymentId: string): Promise<AdminPayment> =>
     (await httpClient.post<ApiResponse<AdminPayment>>(`/admin/payments/${paymentId}/remind`)).data,
 
+  /** Prolonge la date limite d'une échéance en attente (motif obligatoire) : rouvre l'accès d'une personne suspendue. */
+  extendDueDate: async (paymentId: string, payload: { dueDate: string; reason: string }): Promise<AdminPayment> =>
+    (await httpClient.post<ApiResponse<AdminPayment>>(`/admin/payments/${paymentId}/extend`, payload)).data,
+
+  /** Rend de nouveau valable le lien de paiement d'une échéance (lien expiré). */
+  renewLink: async (paymentId: string): Promise<AdminPayment> =>
+    (await httpClient.post<ApiResponse<AdminPayment>>(`/admin/payments/${paymentId}/renew-link`)).data,
+
   listEnrollments: async (): Promise<AdminEnrollment[]> =>
     (await httpClient.get<ApiResponse<AdminEnrollment[]>>("/admin/enrollments", { params: { size: 200 } })).data ?? [],
 };

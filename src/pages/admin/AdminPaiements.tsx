@@ -12,6 +12,7 @@ import { ChevronDown, ChevronRight, ExternalLink, Loader2, Search } from "lucide
 
 import { AdminLayout } from "@/components/admin/AdminLayout";
 import { EmptyState, ErrorNotice, errorMessage, inputClass, ReasonDialog } from "@/components/admin/AdminKit";
+import { ExtendDueDateDialog, type ExtendTarget } from "@/components/admin/ExtendDueDateDialog";
 import { SuspensionsPanel } from "@/components/admin/SuspensionsPanel";
 import { Button, Card, Pill, ProgressBar } from "@/components/shared";
 import {
@@ -168,6 +169,7 @@ export default function AdminPaiements() {
   const [formation, setFormation] = useState("");
   const [query, setQuery] = useState("");
   const [pending, setPending] = useState<Pending>(null);
+  const [extending, setExtending] = useState<ExtendTarget | null>(null);
 
   const payments = data ?? [];
   const groups = useMemo(() => groupByFormation(payments), [payments]);
@@ -322,7 +324,18 @@ export default function AdminPaiements() {
                                   </>
                                 )}
                                 {p.status === "PENDING" && canManage && (
-                                  <Button size="sm" shape="rounded" variant="outline" disabled={remind.isPending} onClick={() => void run(() => remind.mutateAsync(p.id), "Relance envoyée")}>Relancer</Button>
+                                  <>
+                                    <Button size="sm" shape="rounded" variant="outline" disabled={remind.isPending} onClick={() => void run(() => remind.mutateAsync(p.id), "Relance envoyée")}>Relancer</Button>
+                                    <Button
+                                      size="sm" shape="rounded" variant="outline"
+                                      onClick={() => setExtending({
+                                        paymentId: p.id, who: `${p.firstName} ${p.lastName}`, formation: p.bootcampTitle,
+                                        installmentNumber: p.installmentNumber, installmentCount: p.installmentCount, dueDate: p.dueDate,
+                                      })}
+                                    >
+                                      Prolonger
+                                    </Button>
+                                  </>
                                 )}
                                 {p.status === "CONFIRMED" && !p.refundRequestedAt && canRefund && (
                                   <Button size="sm" shape="rounded" variant="outline" onClick={() => setPending({ kind: "refund", payment: p })}>Rembourser</Button>
@@ -351,6 +364,7 @@ export default function AdminPaiements() {
         )}
       </div>
 
+      {extending && <ExtendDueDateDialog target={extending} onClose={() => setExtending(null)} />}
       {pending && (
         <ReasonDialog
           title={pending.kind === "reject" ? "Refuser ce paiement" : pending.kind === "decline" ? "Refuser la demande de remboursement" : "Rembourser ce paiement"}

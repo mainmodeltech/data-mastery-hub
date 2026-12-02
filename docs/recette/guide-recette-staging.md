@@ -525,6 +525,21 @@ Réglage `APP_PAYMENT_SUSPENSION_MODE` (équipe technique) : `OFF` (défaut), `D
 | P192 | Repasser le mode à **OFF** | Tous les accès reviennent aussitôt, aucune donnée supprimée | ☐ |
 | P193 | Échéance du jour (date limite = aujourd'hui), mode ON | Pas encore suspendu ; il l'est le lendemain | ☐ |
 
+### Prolonger un délai et récapitulatif quotidien (lot 3)
+
+Profil **Finance** ou **Direction** (droit « gérer les paiements ») ; Admissions, Pédagogie et Formateur ne voient pas les boutons.
+
+| # | Étapes | Résultat attendu | OK / KO |
+|---|---|---|:-:|
+| P194 | Page *Paiements*, une échéance **en attente** → **Prolonger** | Fenêtre avec la date limite actuelle, une nouvelle date proposée (une semaine), un **motif obligatoire** ; impossible de choisir une date passée ou antérieure à l'actuelle | ☐ |
+| P195 | Prolonger une échéance dont la personne était **suspendue** | L'accès revient **immédiatement** ; la personne disparaît du panneau des suspendus ; le bandeau rouge de l'apprenant disparaît | ☐ |
+| P196 | Après la prolongation, attendre J-7 / J-2 / le jour J de la **nouvelle** date | Les e-mails d'échéance repartent pour la nouvelle date ; si elle n'est pas payée, suspension le lendemain de la nouvelle date | ☐ |
+| P197 | Panneau des suspendus : **Confirmer le paiement** | Confirmation demandée ; l'accès revient ; toast « accès rétabli » | ☐ |
+| P198 | Journal d'audit | Une ligne « Date limite d'une échéance prolongée » avec l'ancienne date, la nouvelle et le **motif** | ☐ |
+| P199 | Suspendu depuis plus de 30 jours (lien de paiement expiré) | Le lien est renouvelé automatiquement : *Mes paiements* propose de nouveau **Payer** | ☐ |
+| P200 | Récapitulatif de 9 h (adresse de l'équipe) | E-mail « Échéances du jour : N à régler, M accès suspendus » avec les noms, formations, échéances et jours de retard ; **aucun e-mail** les jours où il n'y a rien à signaler | ☐ |
+| P201 | Mode à blanc : récapitulatif | La seconde liste s'intitule « Mode à blanc : N accès seraient suspendus » (rien n'est coupé) | ☐ |
+
 ### Espace apprenant
 
 | # | Étapes | Résultat attendu | OK / KO |
