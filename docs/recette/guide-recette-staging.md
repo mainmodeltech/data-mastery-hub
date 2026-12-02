@@ -492,6 +492,21 @@ Faire d'abord la mise en ligne décrite dans `docs/product/catalogue-2027-mise-e
 | P173 | Se connecter avec un profil **Admissions**, **Finance** ou **Formateur** | Pas de bouton *Délivrer un certificat* ; l'appel direct à l'API est refusé (403) | ☐ |
 | P174 | *Journal d'audit* | Une ligne « Certificat délivré », marquée **dérogation**, avec « saisie manuelle, sans compte apprenant » et la période | ☐ |
 
+### Échéances de paiement : relances et retard (lot 1)
+
+Préparer une inscription **acceptée avec 2 ou 3 échéances** dont la 2e est à environ 10 jours. Les e-mails partent chaque jour à 9 h ; pour les voir sans attendre, décaler la date limite de l'échéance en base (ou demander à l'équipe technique de lancer le balayage).
+
+| # | Étapes | Résultat attendu | OK / KO |
+|---|---|---|:-:|
+| P175 | 7 jours avant la date limite d'une échéance en attente | Un e-mail « Votre échéance arrive dans 7 jours » (formation, montant, date limite, bouton *Régler mon échéance*) | ☐ |
+| P176 | 2 jours avant, puis le jour même | « Plus que 2 jours… » puis « Votre échéance est aujourd'hui » ; **un seul e-mail par étape**, même si le balayage est rejoué | ☐ |
+| P177 | Une échéance **déclarée** (le paiement attend la vérification de l'équipe) | Aucune relance J-7 / J-2 / J | ☐ |
+| P178 | Un paiement unique avec le délai par défaut (2 jours après l'acceptation) | Comportement habituel inchangé : relance « Votre paiement n'a pas encore été reçu » (J+2, puis tous les 2 jours, 3 au plus) ; pas de calendrier J-7 / J-2 | ☐ |
+| P179 | Le lendemain de la date limite, échéance toujours en attente | Les relances habituelles reprennent (3 au plus) ; rien avant la date limite | ☐ |
+| P180 | Espace apprenant, une échéance **dépassée et en attente** | **Bandeau rouge** sur toutes les pages (« Un paiement est en retard », échéance et jours de retard, bouton *Régler maintenant*) ; sur *Mes paiements*, l'encadré devient rouge (« Échéance dépassée : à régler maintenant ») avec la pastille « En retard » | ☐ |
+| P181 | Même apprenant, échéance **déclarée** ou **payée** | Aucune alerte rouge : seule l'échéance en attente et dépassée est signalée ; après confirmation du paiement, le bandeau disparaît | ☐ |
+| P182 | Mauvaise adresse e-mail / paiement déjà reçu hors site | Rien ne casse : l'équipe confirme le paiement, plus aucune relance ni alerte | ☐ |
+
 ### Espace apprenant
 
 | # | Étapes | Résultat attendu | OK / KO |

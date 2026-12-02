@@ -10,6 +10,7 @@ import type { LucideIcon } from "lucide-react";
 import { AppLayout, type AppNavItem } from "@/components/layouts/AppLayout";
 import { ComingSoonLink } from "@/components/layouts/ComingSoonLink";
 import { NotificationsBell } from "@/components/learner/NotificationsBell";
+import { OverdueBanner } from "@/components/learner/OverdueBanner";
 import { useAuth } from "@/hooks/useAuth";
 
 export const LEARNER_NAV: AppNavItem[] = [
@@ -110,6 +111,7 @@ export function LearnerShell({ children, title, greeting, description, withTabBa
         </div>
       }
     >
+      <OverdueBanner />
       {children}
     </AppLayout>
   );

@@ -39,6 +39,10 @@ export interface LearnerPayment {
   currency: string;
   totalAmount: number | null;
   dueDate: string | null;
+  /** Échéance en attente dont la date limite est dépassée (verdict du serveur ; jamais pour un paiement déclaré). */
+  overdue?: boolean;
+  /** Jours écoulés depuis la date limite. */
+  daysOverdue?: number;
   status: LearnerPaymentStatus;
   method: string | null;
   confirmedAt: string | null;
