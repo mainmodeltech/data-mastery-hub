@@ -15,7 +15,7 @@ import { FileText, Loader2, Trash2, Upload } from "lucide-react";
 import { Button, Card, Pill } from "@/components/shared";
 import { DemoDataBanner, LearnerShell } from "@/components/learner/LearnerShell";
 import { useDeleteProjectFile, useEvaluationsOverview, useUploadProjectFile } from "@/hooks/useEvaluations";
-import { accessMessage } from "@/lib/accessErrors";
+import { AccessError } from "@/components/learner/AccessError";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 import {
@@ -262,11 +262,7 @@ export default function Evaluations() {
       <div className="flex flex-col gap-6">
         {result?.demo && <DemoDataBanner />}
         {isLoading && <Loader2 className="mx-auto h-6 w-6 animate-spin text-ink-secondary" />}
-        {isError && (
-          <div role="alert" className="rounded-card bg-error-bg px-5 py-4 text-sm text-error">
-            {accessMessage(error) ?? "Impossible de charger vos évaluations pour le moment."}
-          </div>
-        )}
+        {isError && <AccessError error={error} fallback="Impossible de charger vos évaluations pour le moment." />}
         {overview && id && (
           <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
             <div className="flex min-w-0 flex-col gap-5">

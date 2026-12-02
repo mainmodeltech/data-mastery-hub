@@ -28,6 +28,30 @@ export const PAYMENT_STATUS_LABELS: Record<PaymentStatus, string> = {
   REFUNDED: "Remboursé",
 };
 
+/** Un accès concerné par une échéance impayée après sa date limite (GET /admin/payments/suspensions). */
+export interface SuspensionRow {
+  paymentId: string;
+  registrationId: string;
+  learnerName: string;
+  email: string;
+  formationTitle: string;
+  sessionName: string | null;
+  installmentNumber: number;
+  installmentCount: number;
+  amount: number;
+  currency: string;
+  dueDate: string;
+  daysOverdue: number;
+  /** Vrai si l'accès est effectivement coupé (mode ON) ; faux en mode à blanc. */
+  suspended: boolean;
+}
+
+export interface SuspensionOverview {
+  /** OFF, DRY_RUN (mode à blanc : rien n'est coupé) ou ON. */
+  mode: "OFF" | "DRY_RUN" | "ON" | string;
+  items: SuspensionRow[];
+}
+
 export interface AdminPayment {
   id: string;
   registrationId: string;

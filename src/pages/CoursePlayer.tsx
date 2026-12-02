@@ -21,7 +21,7 @@ import { DemoDataBanner, LearnerShell } from "@/components/learner/LearnerShell"
 import { ProgrammePanel } from "@/components/learner/ProgrammePanel";
 import { LessonQuestions } from "@/components/learner/LessonQuestions";
 import { useLearnerCourse, useSetLessonProgress } from "@/hooks/useCourse";
-import { accessMessage } from "@/lib/accessErrors";
+import { AccessError } from "@/components/learner/AccessError";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { useToast } from "@/hooks/use-toast";
 import { buildCourseView, findResumeLessonId, lessonLabel, lessonTitleWithoutLabel } from "@/lib/course";
@@ -291,10 +291,9 @@ export default function CoursePlayer() {
   if (isError || !course || !view || !formationId) {
     return (
       <LearnerShell title="Formation">
-        <div role="alert" className="rounded-card bg-error-bg px-5 py-4 text-sm text-error">
-          {accessMessage(error) ?? "Cette formation est introuvable ou n'est pas accessible avec votre compte."}{" "}
-          <Link to="/espace" className="font-semibold underline">Retour à mon espace</Link>
-        </div>
+        <AccessError error={error} fallback="Cette formation est introuvable ou n'est pas accessible avec votre compte.">
+          {" "}<Link to="/espace" className="font-semibold underline">Retour à mon espace</Link>
+        </AccessError>
       </LearnerShell>
     );
   }

@@ -13,6 +13,16 @@ export const PAYMENT_KEYS = {
   link: (token: string) => ["payment-link", token] as const,
 };
 
+/** Accès suspendus (ou qui le seraient, en mode à blanc) : alimente le panneau de la page Paiements. */
+export function useSuspensions(enabled = true) {
+  return useQuery({
+    queryKey: ["admin", "payments", "suspensions"] as const,
+    queryFn: paymentAdminService.suspensions,
+    enabled,
+    staleTime: 30 * 1000,
+  });
+}
+
 /** Échéances en cours (à payer ou à confirmer) — alimente les colonnes de paiement du Kanban. */
 export function useOpenPayments() {
   return useQuery({

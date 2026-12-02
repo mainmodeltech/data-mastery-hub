@@ -3,10 +3,11 @@ import { Link } from "react-router-dom";
 import { Button, Pill, ProgressBar } from "@/components/shared";
 import type { EnrollmentStatus, EnrollmentSummary } from "@/types/course.type";
 
-const STATUS_PILL: Record<EnrollmentStatus, { label: string; variant: "info" | "success" | "neutral" }> = {
+const STATUS_PILL: Record<EnrollmentStatus, { label: string; variant: "info" | "success" | "neutral" | "error" }> = {
   IN_PROGRESS: { label: "En cours", variant: "info" },
   CERTIFIED: { label: "Certifiée", variant: "success" },
   UPCOMING: { label: "À venir", variant: "neutral" },
+  SUSPENDED: { label: "Accès suspendu", variant: "error" },
 };
 
 export function CourseList({ courses }: { courses: EnrollmentSummary[] }) {
@@ -30,7 +31,11 @@ export function CourseList({ courses }: { courses: EnrollmentSummary[] }) {
               <span className="text-xs text-ink-secondary">{c.statusNote}</span>
             </div>
             <Pill variant={pill.variant} className="w-fit">{pill.label}</Pill>
-            {upcoming ? (
+            {c.status === "SUSPENDED" ? (
+              <Button asChild variant="navy" shape="rounded" size="sm">
+                <Link to="/espace/paiements">Régler</Link>
+              </Button>
+            ) : upcoming ? (
               <span className="text-xs text-ink-secondary">Accès à l'ouverture</span>
             ) : (
               <Button asChild variant="outline" shape="rounded" size="sm">

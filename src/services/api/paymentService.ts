@@ -15,6 +15,7 @@ import type {
   PaymentStatus,
   PublicPayment,
   StartCheckoutResponse,
+  SuspensionOverview,
 } from "@/types/payment.type";
 
 interface ApiResponse<T> {
@@ -61,6 +62,10 @@ export const paymentAdminService = {
 
   recordPayment: async (registrationId: string, payload: ManualPaymentPayload): Promise<AdminPayment> =>
     (await httpClient.post<ApiResponse<AdminPayment>>(`/admin/registrations/${registrationId}/payments`, payload)).data,
+
+  /** Accès suspendus (ou qui le seraient, en mode à blanc) pour une échéance impayée après sa date limite. */
+  suspensions: async (): Promise<SuspensionOverview> =>
+    (await httpClient.get<ApiResponse<SuspensionOverview>>("/admin/payments/suspensions")).data,
 
   listPayments: async (params: { status?: PaymentStatus; registrationId?: string; page?: number; size?: number } = {}): Promise<AdminPayment[]> =>
     (await httpClient.get<ApiResponse<AdminPayment[]>>("/admin/payments", { params: { size: 200, ...params } })).data ?? [],

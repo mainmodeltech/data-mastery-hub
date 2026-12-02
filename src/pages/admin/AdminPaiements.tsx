@@ -12,6 +12,7 @@ import { ChevronDown, ChevronRight, ExternalLink, Loader2, Search } from "lucide
 
 import { AdminLayout } from "@/components/admin/AdminLayout";
 import { EmptyState, ErrorNotice, errorMessage, inputClass, ReasonDialog } from "@/components/admin/AdminKit";
+import { SuspensionsPanel } from "@/components/admin/SuspensionsPanel";
 import { Button, Card, Pill, ProgressBar } from "@/components/shared";
 import {
   useAllPayments, useApproveRefund, useConfirmPayment, useDeclineRefund, useRefundPayment, useRejectPayment, useRemindPayment,
@@ -208,6 +209,8 @@ export default function AdminPaiements() {
               <Kpi label="En attente" value={formatAmount(total.pending)} hint="Échéances non payées" />
               <Kpi label="En retard" value={formatAmount(total.overdue)} hint="Échéance dépassée" tone={total.overdue > 0 ? "error" : undefined} />
             </div>
+
+            <SuspensionsPanel />
 
             <Card radius="stat" className="flex flex-col border border-[#E7E0D4] p-5 lg:p-6">
               <h2 className="mb-2 font-heading text-xl font-bold text-navy">Avancement par formation</h2>

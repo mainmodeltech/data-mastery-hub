@@ -102,7 +102,7 @@ export interface LearnerCourse {
   progress: LessonProgress[];
 }
 
-export type EnrollmentStatus = "IN_PROGRESS" | "CERTIFIED" | "UPCOMING";
+export type EnrollmentStatus = "IN_PROGRESS" | "CERTIFIED" | "UPCOMING" | "SUSPENDED";
 
 export interface EnrollmentSummary {
   formationId: string;

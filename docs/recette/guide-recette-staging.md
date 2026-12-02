@@ -507,6 +507,24 @@ Préparer une inscription **acceptée avec 2 ou 3 échéances** dont la 2e est �
 | P181 | Même apprenant, échéance **déclarée** ou **payée** | Aucune alerte rouge : seule l'échéance en attente et dépassée est signalée ; après confirmation du paiement, le bandeau disparaît | ☐ |
 | P182 | Mauvaise adresse e-mail / paiement déjà reçu hors site | Rien ne casse : l'équipe confirme le paiement, plus aucune relance ni alerte | ☐ |
 
+### Suspension de l'accès pour échéance impayée (lot 2)
+
+Réglage `APP_PAYMENT_SUSPENSION_MODE` (équipe technique) : `OFF` (défaut), `DRY_RUN` (mode à blanc) ou `ON`. Préparer un apprenant ayant **payé sa 1re échéance** (donc avec un accès) et une **2e échéance en attente** dont la date limite est passée (décaler la date en base).
+
+| # | Étapes | Résultat attendu | OK / KO |
+|---|---|---|:-:|
+| P183 | Mode **OFF**, 2e échéance dépassée | Rien ne change : l'apprenant suit son cours normalement ; bandeau rouge de retard seulement | ☐ |
+| P184 | Mode **DRY_RUN** | Accès intact ; page *Paiements* (admin) : panneau jaune « Mode à blanc : N accès seraient suspendus » avec nom, formation, échéance, date limite, jours de retard | ☐ |
+| P185 | Mode **ON**, l'échéance est dépassée **depuis hier** (et pas le jour même) | Le cours, les vidéos, les ressources et les évaluations affichent l'écran **« Accès suspendu »** (bouton *Régler maintenant*, WhatsApp, retour à l'espace) | ☐ |
+| P186 | Même apprenant suspendu : tableau de bord, calendrier, *Mes paiements*, *Mon profil*, certificats | Il se connecte ; le cours est marqué « Accès suspendu » (pastille rouge, bouton *Régler*) ; plus de reprise de leçon, de tâche de cours ni de lien de live ; *Mes paiements* reste utilisable avec le lien de paiement | ☐ |
+| P187 | Bandeau rouge sur *Mon espace*, *Mes formations*, *Calendrier*… | « Votre accès à … est suspendu » avec « L'accès est rétabli dès que votre paiement est confirmé » ; sur *Mes paiements*, encadré rouge et « Accès suspendu » dans *Mes inscriptions* | ☐ |
+| P188 | Le lendemain de l'échéance, 9 h (mode ON) | Un seul e-mail « Votre accès à la formation est suspendu » avec le bouton *Régler maintenant* ; rien n'est renvoyé les jours suivants | ☐ |
+| P189 | L'équipe **confirme** le paiement de l'échéance en retard (page *Paiements*) | L'accès revient **immédiatement**, sans autre action (cours, vidéos, évaluations) ; e-mail « Votre accès est rétabli » ; le panneau admin ne liste plus la personne | ☐ |
+| P190 | Apprenant qui a **déclaré** son paiement (en attente de vérification), échéance dépassée | **Pas** suspendu | ☐ |
+| P191 | Apprenant avec 2 échéances en retard : l'une est confirmée | Reste suspendu tant qu'il en reste une ; pas d'e-mail « rétabli » avant | ☐ |
+| P192 | Repasser le mode à **OFF** | Tous les accès reviennent aussitôt, aucune donnée supprimée | ☐ |
+| P193 | Échéance du jour (date limite = aujourd'hui), mode ON | Pas encore suspendu ; il l'est le lendemain | ☐ |
+
 ### Espace apprenant
 
 | # | Étapes | Résultat attendu | OK / KO |

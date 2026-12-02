@@ -144,7 +144,9 @@ export default function EspacePaiements() {
                       {e.sessionName ?? ""}{e.accessStartsAt ? ` · accès du ${day(e.accessStartsAt)}${e.accessEndsAt ? ` au ${day(e.accessEndsAt)}` : ""}` : ""}
                     </span>
                   </span>
-                  <Pill variant={e.status === "COMPLETED" ? "info" : "success"}>{e.status === "COMPLETED" ? "Terminée" : "Active"}</Pill>
+                  {e.suspended
+                    ? <Pill variant="error">Accès suspendu</Pill>
+                    : <Pill variant={e.status === "COMPLETED" ? "info" : "success"}>{e.status === "COMPLETED" ? "Terminée" : "Active"}</Pill>}
                   {e.attestationUrl && (
                     <Button
                       type="button" variant="outline" shape="rounded" size="sm"

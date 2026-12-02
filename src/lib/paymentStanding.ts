@@ -30,12 +30,38 @@ export function paymentLabel(p: PaymentLike): string {
   return p.installmentCount > 1 ? `${p.formationTitle} — échéance ${p.installmentNumber}/${p.installmentCount}` : p.formationTitle;
 }
 
-/** Texte de la bannière : le titre, et une ligne de détail par échéance (la plus en retard d'abord). */
-export function overdueBanner(items: readonly PaymentLike[] | undefined): { title: string; lines: string[] } | null {
+/**
+ * Texte de la bannière rouge : le titre, et une ligne de détail par formation suspendue puis par échéance en retard (la plus en retard
+ * d'abord). `suspendedTitles` : formations dont l'accès est suspendu (verdict du serveur).
+ */
+export function overdueBanner(
+  items: readonly PaymentLike[] | undefined,
+  suspendedTitles: readonly string[] = [],
+): { title: string; lines: string[]; suspended: boolean } | null {
   const late = overduePayments(items);
-  if (late.length === 0) return null;
+  if (late.length === 0 && suspendedTitles.length === 0) return null;
+  const paymentLines = late.map((p) => `${paymentLabel(p)} : ${lateLabel(p.daysOverdue)}`);
+  if (suspendedTitles.length > 0) {
+    return {
+      title: suspendedTitles.length === 1 ? "Votre accès à une formation est suspendu" : `Votre accès à ${suspendedTitles.length} formations est suspendu`,
+      lines: [...suspendedTitles.map((t) => `${t} : cours, vidéos et ressources fermés jusqu'au règlement`), ...paymentLines],
+      suspended: true,
+    };
+  }
   return {
     title: late.length === 1 ? "Un paiement est en retard" : `${late.length} paiements sont en retard`,
-    lines: late.map((p) => `${paymentLabel(p)} : ${lateLabel(p.daysOverdue)}`),
+    lines: paymentLines,
+    suspended: false,
   };
+}
+
+/** Titres des formations dont l'accès est suspendu. */
+export function suspendedTitles(enrollments: readonly { title: string; suspended?: boolean }[] | undefined): string[] {
+  return (enrollments ?? []).filter((e) => e.suspended === true).map((e) => e.title);
+}
+
+/** Le serveur a refusé l'accès parce qu'une échéance n'est pas réglée (403 avec le code PAYMENT_OVERDUE). */
+export function isPaymentOverdueError(error: unknown): boolean {
+  const e = error as { status?: number; body?: { validationErrors?: { code?: string } } } | null | undefined;
+  return !!e && e.status === 403 && e.body?.validationErrors?.code === "PAYMENT_OVERDUE";
 }

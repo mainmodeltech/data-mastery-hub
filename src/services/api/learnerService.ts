@@ -57,6 +57,8 @@ export interface LearnerEnrollment {
   title: string;
   sessionName: string | null;
   status: "ACTIVE" | "COMPLETED" | string;
+  /** Accès suspendu : une échéance n'a pas été réglée dans les délais (verdict du serveur). */
+  suspended?: boolean;
   accessStartsAt: string | null;
   accessEndsAt: string | null;
   trainerName: string | null;
