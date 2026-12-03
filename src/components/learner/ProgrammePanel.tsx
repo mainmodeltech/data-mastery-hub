@@ -27,9 +27,11 @@ export interface ProgrammePanelProps {
   /** Desktop : tous les modules ouverts ; mobile : seulement le module courant. */
   expandAll?: boolean;
   onNavigate?: () => void;
+  /** Racine des liens de leçons ; par défaut l'espace apprenant (l'aperçu du personnel a la sienne). */
+  basePath?: string;
 }
 
-export function ProgrammePanel({ formationId, content, view, currentLessonId, expandAll = true, onNavigate }: ProgrammePanelProps) {
+export function ProgrammePanel({ formationId, content, view, currentLessonId, expandAll = true, onNavigate, basePath }: ProgrammePanelProps) {
   const currentModuleId = view.lessons.find((l) => l.lesson.id === currentLessonId)?.module.id;
   const [open, setOpen] = useState<Set<string>>(
     () => new Set(expandAll ? content.modules.map((m) => m.id) : currentModuleId ? [currentModuleId] : [])
@@ -94,7 +96,7 @@ export function ProgrammePanel({ formationId, content, view, currentLessonId, ex
                 return (
                   <Link
                     key={l.id}
-                    to={`/espace/formations/${formationId}/lecons/${l.id}`}
+                    to={`${basePath ?? `/espace/formations/${formationId}`}/lecons/${l.id}`}
                     onClick={onNavigate}
                     aria-current={isCurrent ? "page" : undefined}
                     className={cn(

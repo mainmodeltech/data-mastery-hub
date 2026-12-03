@@ -270,7 +270,7 @@ export default function AdminFormationEditor() {
                 <div className="flex flex-wrap gap-2">
                   {!proposalMode && (
                     <Button asChild variant="outline" shape="rounded" size="sm">
-                      <Link to={`/espace/formations/${id}`}>Aperçu apprenant</Link>
+                      <Link to={`/admin/formations/${id}/apercu`}>Aperçu apprenant</Link>
                     </Button>
                   )}
                   {!locked && <Button variant="outline" shape="rounded" size="sm" onClick={() => setImportOpen(true)}>Importer</Button>}
@@ -284,6 +284,14 @@ export default function AdminFormationEditor() {
                   </Button>
                 </div>
               </div>
+
+              {!proposalMode && modules.some((m) => m.lessons.some((l) => l.status === "DRAFT")) && (
+                <p role="note" className="rounded-card bg-warning-bg px-4 py-3 text-[0.8125rem] text-warning">
+                  {modules.reduce((n, m) => n + m.lessons.filter((l) => l.status === "DRAFT").length, 0)} élément(s) en brouillon : ils restent invisibles
+                  pour les apprenants, y compris dans le programme verrouillé d'une cohorte qui n'a pas encore commencé. Publiez-les (ou
+                  programmez-les) pour qu'ils apparaissent.
+                </p>
+              )}
 
               <ImportProgramDialog open={importOpen} onOpenChange={setImportOpen} modules={modules} onApply={(next) => edit(() => next)} />
               {modules.length === 0 && <p className="text-sm text-ink-secondary">Aucun module. Ajoutez-en un pour commencer.</p>}

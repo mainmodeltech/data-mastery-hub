@@ -30,13 +30,9 @@ export function CourseList({ courses }: { courses: EnrollmentSummary[] }) {
               <span className="text-xs text-ink-secondary">{c.statusNote}</span>
             </div>
             <Pill variant={pill.variant} className="w-fit">{pill.label}</Pill>
-            {upcoming ? (
-              <span className="text-xs text-ink-secondary">Accès à l'ouverture</span>
-            ) : (
-              <Button asChild variant="outline" shape="rounded" size="sm">
-                <Link to={`/espace/formations/${c.formationId}`}>Ouvrir</Link>
-              </Button>
-            )}
+            <Button asChild variant="outline" shape="rounded" size="sm">
+              <Link to={`/espace/formations/${c.formationId}`}>{upcoming ? "Voir le programme" : "Ouvrir"}</Link>
+            </Button>
           </li>
         );
       })}

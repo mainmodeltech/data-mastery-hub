@@ -92,8 +92,11 @@ export default function Espace() {
               <div role="status" className="flex flex-col gap-1 rounded-card bg-info-bg px-5 py-4 text-sm text-navy">
                 <span className="font-bold">Vos formations ne sont pas encore ouvertes</span>
                 <span>
-                  {dash.courses.map((c) => `${c.title} : ${c.statusNote.toLowerCase()}`).join(" · ")}. Les cours, ressources et lives
-                  apparaîtront ici dès l'ouverture de l'accès. <Link to="/espace/calendrier" className="font-semibold underline">Voir le calendrier</Link>
+                  {dash.courses.map((c) => `${c.title} : ${c.statusNote.toLowerCase()}`).join(" · ")}. Vous pouvez déjà consulter le
+                  programme de chaque formation (verrouillé) ; les cours, ressources et lives s'ouvriront à la date de démarrage.{" "}
+                  <Link to="/espace/formations" className="font-semibold underline">Voir le programme</Link>
+                  {" · "}
+                  <Link to="/espace/calendrier" className="font-semibold underline">Voir le calendrier</Link>
                 </span>
               </div>
             )}
