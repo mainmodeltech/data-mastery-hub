@@ -100,6 +100,13 @@ export interface LearnerCourse {
   cohortLabel: string | null;
   trainerName: string | null;
   progress: LessonProgress[];
+  /**
+   * Programme verrouillé : la cohorte n'a pas encore commencé. Le serveur ne livre que la structure (titres, types, durées, date des lives) ;
+   * rien n'est consultable avant `opensOn`.
+   */
+  locked?: boolean;
+  /** Date d'ouverture (AAAA-MM-JJ), présente quand `locked` est vrai. */
+  opensOn?: string | null;
 }
 
 export type EnrollmentStatus = "IN_PROGRESS" | "CERTIFIED" | "UPCOMING";

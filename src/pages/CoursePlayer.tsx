@@ -19,6 +19,7 @@ import {
 import { Button, Card } from "@/components/shared";
 import { DemoDataBanner, LearnerShell } from "@/components/learner/LearnerShell";
 import { ProgrammePanel } from "@/components/learner/ProgrammePanel";
+import { LockedProgramme } from "@/components/learner/LockedProgramme";
 import { LessonQuestions } from "@/components/learner/LessonQuestions";
 import { useLearnerCourse, useSetLessonProgress } from "@/hooks/useCourse";
 import { accessMessage } from "@/lib/accessErrors";
@@ -298,6 +299,9 @@ export default function CoursePlayer() {
       </LearnerShell>
     );
   }
+
+  // Cohorte pas encore ouverte : structure seule, cadenas partout, aucun lecteur (le serveur ne livre aucun contenu)
+  if (course.locked) return <LockedProgramme course={course} formationId={formationId} lessonId={lessonId} />;
 
   if (!lessonId) {
     const resume = findResumeLessonId(course.content, course.progress);
