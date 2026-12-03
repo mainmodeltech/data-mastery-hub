@@ -233,6 +233,8 @@ const App = () => (
                   <Route path="/admin/espace/formations/:id/proposition" element={<ProtectedRoute permissions={ACCESS.PROGRAM_PROPOSE}><AdminFormationEditor /></ProtectedRoute>} />
                   <Route path="/admin/propositions" element={<ProtectedRoute permissions={ACCESS.PROPOSALS_REVIEW}><AdminPropositions /></ProtectedRoute>} />
                   <Route path="/admin/formations/:id" element={<ProtectedRoute permissions={ACCESS.PROGRAM}><AdminFormationEditor /></ProtectedRoute>} />
+                  <Route path="/admin/formations/:id/apercu" element={<ProtectedRoute permissions={ACCESS.PROGRAM}><CoursePlayer preview /></ProtectedRoute>} />
+                  <Route path="/admin/formations/:id/apercu/lecons/:lessonId" element={<ProtectedRoute permissions={ACCESS.PROGRAM}><CoursePlayer preview /></ProtectedRoute>} />
                   <Route path="/admin/apprenants" element={<ProtectedRoute permissions={ACCESS.LEARNERS}><AdminApprenants /></ProtectedRoute>} />
                   <Route path="/admin/newsletter" element={<ProtectedRoute permissions={ACCESS.NEWSLETTER}><AdminNewsletter /></ProtectedRoute>} />
                   <Route path="/admin/contenus" element={<ProtectedRoute permissions={ACCESS.SITE_CONTENT}><AdminContenus /></ProtectedRoute>} />

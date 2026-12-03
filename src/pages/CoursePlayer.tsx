@@ -30,6 +30,22 @@ import { formatDuration, type Lesson, type LessonResource } from "@/types/course
 
 const FILE_COLORS: Record<string, string> = { PDF: "#9A2E06", XLSX: "#1F6B4F", PBIX: "#8A5A00" };
 
+function PreviewBanner({ formationId }: { formationId: string }) {
+  return (
+    <div role="status" className="flex flex-wrap items-center justify-between gap-3 rounded-card bg-warning-bg px-5 py-3 text-sm text-warning">
+      <span>
+        <span className="font-bold">Aperçu apprenant</span> — voici ce que verra un apprenant dont l'accès est ouvert (les brouillons ne s'affichent pas).
+        Rien n'est enregistré : progression, notes, questions et quiz sont désactivés.
+      </span>
+      <Link to={`/admin/formations/${formationId}`} className="font-semibold underline">Retour à l'éditeur</Link>
+    </div>
+  );
+}
+
+function PreviewOnly({ what }: { what: string }) {
+  return <p className="text-sm text-ink-secondary">{what} ne sont pas disponibles dans l'aperçu : elles appartiennent à l'apprenant.</p>;
+}
+
 function ResourceRow({ r, locked }: { r: LessonResource; locked: boolean }) {
   return (
     <div className="flex items-center gap-3 border-b border-[#E7E0D4] py-3">
@@ -160,8 +176,8 @@ function MediaModeBar({ prefs, offline }: { prefs: ReturnType<typeof useMediaPre
   );
 }
 
-function LessonBody({ lesson, formationId, formationTitle, onProgress, onEnded, startAt }: {
-  lesson: Lesson; formationId: string; formationTitle: string; onProgress: (s: number) => void; onEnded: () => void; startAt: number;
+function LessonBody({ lesson, formationId, formationTitle, onProgress, onEnded, startAt, preview }: {
+  lesson: Lesson; formationId: string; formationTitle: string; onProgress: (s: number) => void; onEnded: () => void; startAt: number; preview: boolean;
 }) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const lastSent = useRef(0);
@@ -258,7 +274,7 @@ function LessonBody({ lesson, formationId, formationTitle, onProgress, onEnded, 
     <Card radius="stat" variant="sand" className="flex flex-col items-start gap-2 p-8">
       <p className="font-heading text-lg font-bold text-navy">{i.title}</p>
       <p className="text-sm text-ink-secondary">{i.text}</p>
-      {lesson.type === "QUIZ" && (
+      {lesson.type === "QUIZ" && !preview && (
         <Button asChild variant="navy" shape="rounded" size="sm">
           <Link to={`/espace/formations/${formationId}/evaluations`}>Voir mes évaluations</Link>
         </Button>
@@ -272,18 +288,24 @@ function LessonBody({ lesson, formationId, formationTitle, onProgress, onEnded, 
   );
 }
 
-export default function CoursePlayer() {
+/**
+ * `preview` : aperçu apprenant du personnel (/admin/formations/:id/apercu) — le programme tel qu'un apprenant dont l'accès est ouvert le voit,
+ * sans inscription : rien n'est enregistré (progression, notes, questions, quiz) et le serveur ne livre que du contenu en lecture.
+ */
+export default function CoursePlayer({ preview = false }: { preview?: boolean }) {
   const { id: formationId, lessonId } = useParams<{ id: string; lessonId: string }>();
   const navigate = useNavigate();
   const { toast } = useToast();
   const isDesktop = useMediaQuery("(min-width: 1024px)");
-  const { data: result, isLoading, isError, error } = useLearnerCourse(formationId);
+  const { data: result, isLoading, isError, error } = useLearnerCourse(formationId, preview);
   const setProgress = useSetLessonProgress(formationId ?? "");
 
   const [tab, setTab] = useState<"resources" | "description" | "notes" | "questions">("resources");
   const [sheetOpen, setSheetOpen] = useState(false);
 
   const course = result?.data;
+  const basePath = preview ? `/admin/formations/${formationId}/apercu` : `/espace/formations/${formationId}`;
+  const exitPath = preview ? `/admin/formations/${formationId}` : "/espace";
   const view = useMemo(() => (course ? buildCourseView(course.content, course.progress) : null), [course]);
 
   if (isLoading) {
@@ -294,7 +316,7 @@ export default function CoursePlayer() {
       <LearnerShell title="Formation">
         <div role="alert" className="rounded-card bg-error-bg px-5 py-4 text-sm text-error">
           {accessMessage(error) ?? "Cette formation est introuvable ou n'est pas accessible avec votre compte."}{" "}
-          <Link to="/espace" className="font-semibold underline">Retour à mon espace</Link>
+          <Link to={exitPath} className="font-semibold underline">{preview ? "Retour à l'éditeur" : "Retour à mon espace"}</Link>
         </div>
       </LearnerShell>
     );
@@ -305,15 +327,15 @@ export default function CoursePlayer() {
 
   if (!lessonId) {
     const resume = findResumeLessonId(course.content, course.progress);
-    return resume ? <Navigate to={`/espace/formations/${formationId}/lecons/${resume}`} replace /> : <Navigate to="/espace" replace />;
+    return resume ? <Navigate to={`${basePath}/lecons/${resume}`} replace /> : <Navigate to={exitPath} replace />;
   }
 
   const idx = view.lessons.findIndex((l) => l.lesson.id === lessonId);
-  if (idx === -1) return <Navigate to={`/espace/formations/${formationId}`} replace />;
+  if (idx === -1) return <Navigate to={basePath} replace />;
   const current = view.lessons[idx];
   const { lesson, module, moduleIndex, indexInModule } = current;
   if (view.lockedModules.has(module.id)) {
-    return <Navigate to={`/espace/formations/${formationId}`} replace />;
+    return <Navigate to={basePath} replace />;
   }
 
   const prev = view.lessons[idx - 1];
@@ -322,10 +344,11 @@ export default function CoursePlayer() {
   const position = view.positions.get(lesson.id) ?? 0;
   const duration = lesson.durationSeconds ?? 0;
   const videoPercent = duration > 0 ? Math.min(100, Math.round((position / duration) * 100)) : 0;
-  const goTo = (l?: typeof next) => l && navigate(`/espace/formations/${formationId}/lecons/${l.lesson.id}`);
+  const goTo = (l?: typeof next) => l && navigate(`${basePath}/lecons/${l.lesson.id}`);
 
+  // Aperçu : rien n'est enregistré (le serveur refuserait de toute façon : aucune inscription)
   const save = (completed: boolean, positionSeconds: number) =>
-    setProgress.mutate(
+    !preview && setProgress.mutate(
       { lessonId: lesson.id, completed, positionSeconds },
       { onError: () => toast({ title: "Progression non enregistrée", description: "Réessayez dans un instant.", variant: "destructive" }) }
     );
@@ -348,6 +371,7 @@ export default function CoursePlayer() {
         formationId={formationId}
         formationTitle={course.content.title}
         startAt={position}
+        preview={preview}
         onProgress={(s) => save(isDone, s)}
         onEnded={() => save(true, duration)}
       />
@@ -368,6 +392,7 @@ export default function CoursePlayer() {
             shape="rounded"
             size="sm"
             aria-pressed={isDone}
+            disabled={preview}
             onClick={() => save(!isDone, position)}
           >
             <Check className="h-4 w-4" /> {isDone ? "Terminée" : "Marquer comme terminée"}
@@ -409,8 +434,8 @@ export default function CoursePlayer() {
         {tab === "description" && (
           <p className="text-sm leading-relaxed text-ink-secondary">{lesson.description ?? "Pas de description pour cette leçon."}</p>
         )}
-        {tab === "notes" && <Notes lessonId={lesson.id} />}
-        {tab === "questions" && <LessonQuestions lessonId={lesson.id} disabled={result?.demo} />}
+        {tab === "notes" && (preview ? <PreviewOnly what="Les notes personnelles" /> : <Notes lessonId={lesson.id} />)}
+        {tab === "questions" && (preview ? <PreviewOnly what="Les questions à l'équipe" /> : <LessonQuestions lessonId={lesson.id} disabled={result?.demo} />)}
       </div>
 
       {!isDesktop && next && (
@@ -423,8 +448,8 @@ export default function CoursePlayer() {
 
   const sidebar = (
     <Card radius="stat" className="overflow-hidden p-0">
-      <ProgrammePanel formationId={formationId} content={course.content} view={view} currentLessonId={lesson.id} />
-      {quizLesson && quizLesson.quiz && (
+      <ProgrammePanel formationId={formationId} basePath={basePath} content={course.content} view={view} currentLessonId={lesson.id} />
+      {!preview && quizLesson && quizLesson.quiz && (
         <Link
           to={`/espace/formations/${formationId}/evaluations`}
           className="m-4 flex flex-col gap-1.5 rounded-[14px] bg-warning-bg p-4"
@@ -449,15 +474,18 @@ export default function CoursePlayer() {
       >
         <div className="flex flex-col gap-5">
           {result?.demo && <DemoDataBanner />}
-          <div className="flex justify-end">
-            <button
-              type="button"
-              onClick={() => setTab("questions")}
-              className="flex items-center gap-2 rounded-card border border-[#D6CEC0] bg-white px-4 py-2.5 text-sm font-semibold text-navy"
-            >
-              <MessageCircle className="h-4 w-4" /> Poser une question
-            </button>
-          </div>
+          {preview && <PreviewBanner formationId={formationId} />}
+          {!preview && (
+            <div className="flex justify-end">
+              <button
+                type="button"
+                onClick={() => setTab("questions")}
+                className="flex items-center gap-2 rounded-card border border-[#D6CEC0] bg-white px-4 py-2.5 text-sm font-semibold text-navy"
+              >
+                <MessageCircle className="h-4 w-4" /> Poser une question
+              </button>
+            </div>
+          )}
           <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr),360px]">
             {body}
             {sidebar}
@@ -470,7 +498,7 @@ export default function CoursePlayer() {
   return (
     <div className="flex min-h-screen flex-col bg-white pb-20">
       <header className="sticky top-0 z-10 flex items-center justify-between border-b border-[#E7E0D4] bg-white px-3 py-2">
-        <Link to="/espace" aria-label="Retour" className="flex h-11 w-11 items-center justify-center text-navy">
+        <Link to={exitPath} aria-label="Retour" className="flex h-11 w-11 items-center justify-center text-navy">
           <ArrowLeft className="h-5 w-5" />
         </Link>
         <span className="font-heading font-bold text-navy">{course.content.title}</span>
@@ -485,6 +513,7 @@ export default function CoursePlayer() {
       </header>
       <div className="flex flex-col gap-4 p-4">
         {result?.demo && <DemoDataBanner />}
+        {preview && <PreviewBanner formationId={formationId} />}
         {body}
       </div>
 
@@ -504,6 +533,7 @@ export default function CoursePlayer() {
             </div>
             <ProgrammePanel
               formationId={formationId}
+              basePath={basePath}
               content={course.content}
               view={view}
               currentLessonId={lesson.id}

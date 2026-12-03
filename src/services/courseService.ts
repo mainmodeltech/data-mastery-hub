@@ -27,6 +27,13 @@ export const courseService = {
       () => applyDemoQuizProgress(buildDemoCourse(formationId))
     ),
 
+  /** Aperçu apprenant du personnel : le programme tel qu'un apprenant dont l'accès est ouvert le verrait (sans inscription ni progression). */
+  getPreviewCourse: (formationId: string) =>
+    withDemo(
+      () => httpClient.get<LearnerCourse>(`/admin/formations/${formationId}/content/preview`),
+      () => applyDemoQuizProgress(buildDemoCourse(formationId))
+    ),
+
   setLessonProgress: (lessonId: string, progress: Omit<LessonProgress, "lessonId">) =>
     httpClient.put<void>(`/learner/lessons/${lessonId}/progress`, progress),
 

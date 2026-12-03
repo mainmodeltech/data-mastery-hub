@@ -7,6 +7,7 @@ import { QUERY_CONFIG } from "@/config/constants";
 export const COURSE_KEYS = {
   dashboard: ["learner", "dashboard"] as const,
   course: (formationId: string) => ["learner", "course", formationId] as const,
+  preview: (formationId: string) => ["admin", "course-preview", formationId] as const,
   adminContent: (formationId: string) => ["admin", "course-content", formationId] as const,
 };
 
@@ -18,10 +19,11 @@ export function useLearnerDashboard() {
   });
 }
 
-export function useLearnerCourse(formationId: string | undefined) {
+/** `preview` : aperçu apprenant du personnel (sans inscription) ; sinon le cours de l'apprenant connecté. */
+export function useLearnerCourse(formationId: string | undefined, preview = false) {
   return useQuery({
-    queryKey: COURSE_KEYS.course(formationId ?? ""),
-    queryFn: () => courseService.getLearnerCourse(formationId as string),
+    queryKey: preview ? COURSE_KEYS.preview(formationId ?? "") : COURSE_KEYS.course(formationId ?? ""),
+    queryFn: () => (preview ? courseService.getPreviewCourse(formationId as string) : courseService.getLearnerCourse(formationId as string)),
     enabled: !!formationId,
     staleTime: QUERY_CONFIG.staleTime,
   });

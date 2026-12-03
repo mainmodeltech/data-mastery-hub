@@ -270,7 +270,7 @@ export default function AdminFormationEditor() {
                 <div className="flex flex-wrap gap-2">
                   {!proposalMode && (
                     <Button asChild variant="outline" shape="rounded" size="sm">
-                      <Link to={`/espace/formations/${id}`}>Aperçu apprenant</Link>
+                      <Link to={`/admin/formations/${id}/apercu`}>Aperçu apprenant</Link>
                     </Button>
                   )}
                   {!locked && <Button variant="outline" shape="rounded" size="sm" onClick={() => setImportOpen(true)}>Importer</Button>}
