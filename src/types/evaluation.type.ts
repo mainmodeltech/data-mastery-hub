@@ -11,6 +11,7 @@
  *     DELETE /learner/formations/{formationId}/project/files/{id}   -> ProjectOverview
  *   Admin (ADMIN / TRAINER)
  *     GET    /admin/sessions/{sessionId}/tracking                   -> SessionTracking
+ *     GET    /admin/sessions/{sessionId}/learners/{learnerId}/progress -> LearnerProgress
  *     PUT    /admin/sessions/{sessionId}/lives/{liveId}/attendance  body AttendanceUpdate -> SessionLive
  *
  * Règles que le backend doit garantir (le front ne les décide pas) :
@@ -153,6 +154,13 @@ export interface EvaluationsOverview {
 /** TO_VALIDATE : certificat prêt, en attente de validation par l'équipe (pas encore visible de l'apprenant). */
 export type CertificateTrackingStatus = "READY" | "TO_VALIDATE" | "PENDING" | "AT_RISK" | "ISSUED";
 
+/**
+ * Où en est un apprenant, du point de vue de l'équipe (décidé par le serveur, seuils dans SessionTracking) :
+ * WAITING = accès pas encore ouvert · NOT_STARTED = accès ouvert, aucune leçon touchée · ACTIVE / SLOWING / DROPPED = selon
+ * le temps écoulé depuis le dernier signe de vie · COMPLETED = toutes les leçons terminées.
+ */
+export type LearnerSegment = "WAITING" | "NOT_STARTED" | "ACTIVE" | "SLOWING" | "DROPPED" | "COMPLETED";
+
 export interface TrackedLearner {
   learnerId: string;
   name: string;
@@ -163,6 +171,42 @@ export interface TrackedLearner {
   quizTotal: number;
   project: ProjectStatus;
   certificate: CertificateTrackingStatus;
+  /** Dernier signe de vie (connexion, leçon, quiz…) ; null si jamais vu */
+  lastActivityAt: string | null;
+  /** Première leçon touchée ; null tant que rien n'est commencé */
+  startedAt: string | null;
+  lessonsCompleted: number;
+  lessonsTotal: number;
+  /** Nombre de jours où l'apprenant est venu */
+  activeDays: number;
+  segment: LearnerSegment;
+  /** Lives auxquels il était présent, parmi ceux dont l'appel est fait */
+  livesPresent: number;
+  livesTotal: number;
+  /** Moyenne de ses meilleures notes aux quiz ; null sans note */
+  quizAverage: number | null;
+}
+
+/** Où en est la cohorte sur une leçon. */
+export interface LessonStat {
+  lessonId: string;
+  moduleId: string;
+  moduleTitle: string;
+  title: string;
+  type: "VIDEO" | "RESOURCE" | "LIVE" | "QUIZ";
+  learnersStarted: number;
+  learnersCompleted: number;
+}
+
+/** Résultats de la cohorte à un quiz (tentatives rendues seulement). */
+export interface QuizStat {
+  lessonId: string;
+  title: string;
+  passThreshold: number;
+  learnersAttempted: number;
+  learnersPassed: number;
+  averageBestScore: number | null;
+  totalAttempts: number;
 }
 
 export interface SessionLive {
@@ -188,6 +232,82 @@ export interface SessionTracking {
   capacity: number;
   learners: TrackedLearner[];
   lives: SessionLive[];
+  lessonStats: LessonStat[];
+  quizStats: QuizStat[];
+  /** Seuils des segments, pour les expliquer à l'écran : « actif » sous X heures, « décroché » au-delà de Y jours */
+  activeHours: number;
+  slowingDays: number;
+}
+
+// ─── Parcours d'un apprenant (admin) ─────────────────────────────────────────
+
+export type LessonProgressState = "NOT_SEEN" | "IN_PROGRESS" | "DONE";
+
+export interface QuizAttemptItem {
+  number: number;
+  score: number | null;
+  passed: boolean | null;
+  startedAt: string | null;
+  submittedAt: string | null;
+  durationMinutes: number | null;
+}
+
+export interface LessonQuizProgress {
+  passThreshold: number;
+  /** null = illimité */
+  maxAttempts: number | null;
+  bestScore: number | null;
+  attempts: QuizAttemptItem[];
+}
+
+export interface LessonProgressItem {
+  id: string;
+  title: string;
+  type: LessonStat["type"];
+  state: LessonProgressState;
+  positionSeconds: number;
+  durationSeconds: number | null;
+  startedAt: string | null;
+  completedAt: string | null;
+  liveAt: string | null;
+  /** Live seulement ; null si l'appel n'est pas fait */
+  present: boolean | null;
+  quiz: LessonQuizProgress | null;
+}
+
+export interface ModuleProgress {
+  id: string;
+  title: string;
+  lessonsCompleted: number;
+  lessonsTotal: number;
+  lessons: LessonProgressItem[];
+}
+
+export interface LearnerProgress {
+  learnerId: string;
+  name: string;
+  subtitle: string | null;
+  accountActive: boolean;
+  /** Faux tant que l'apprenant n'a pas utilisé son invitation */
+  passwordSet: boolean;
+  lastLoginAt: string | null;
+  lastActivityAt: string | null;
+  startedAt: string | null;
+  accessStartsAt: string | null;
+  segment: LearnerSegment;
+  progressPercent: number;
+  lessonsCompleted: number;
+  lessonsTotal: number;
+  activeDays: number;
+  /** Jours (aaaa-mm-jj) d'activité des 28 derniers jours */
+  recentActiveDays: string[];
+  livesPresent: number;
+  livesTotal: number;
+  quizAverage: number | null;
+  project: ProjectStatus;
+  certificate: CertificateTrackingStatus;
+  conditions: CertificateCondition[];
+  modules: ModuleProgress[];
 }
 
 export interface AttendanceUpdate {

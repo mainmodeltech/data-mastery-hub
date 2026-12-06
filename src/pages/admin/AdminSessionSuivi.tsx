@@ -1,142 +1,58 @@
 /**
- * AdminSessionSuivi.tsx — Lot 6 (docs/design/screens/app/App-Admin-Session.dc.html)
- * Route : /admin/sessions/:id
+ * AdminSessionSuivi.tsx — Lot 6 (docs/design/screens/app/App-Admin-Session.dc.html) + suivi des apprenants (S2)
+ * Route : /admin/sessions/:id  (onglet et filtre dans l'adresse : ?onglet=apprenants&situation=DROPPED)
  *
- * Suivi d'une session : KPI, apprenants (progression, quiz, projet, certificat), lives et appel.
+ * Suivi d'une session en cinq onglets : vue d'ensemble (où en est la cohorte, qui relancer), apprenants
+ * (dernier passage, progression, quiz, projet, certificat), contenu (leçon par leçon), quiz et lives.
  * Actions réelles : appel, export CSV, ajout d'un apprenant (candidature manuelle rattachée à la session),
  * message aux apprenants, délivrance de certificats (dérogation motivée pour les administrateurs),
  * correction du projet final, réponse aux questions des leçons et affectation du formateur.
+ * La fiche détaillée d'un apprenant est dans AdminLearnerProgress (/admin/sessions/:id/apprenants/:learnerId).
  */
 import { useMemo, useState } from "react";
-import { Link, useParams } from "react-router-dom";
-import { format } from "date-fns";
-import { fr } from "date-fns/locale";
-import { Check, Download, Loader2, MessageCircle, Plus, Award } from "lucide-react";
+import { Link, useParams, useSearchParams } from "react-router-dom";
+import { Check, Loader2 } from "lucide-react";
 
 import { AdminLayout } from "@/components/admin/AdminLayout";
-import { Button, Card, Pill } from "@/components/shared";
+import { Button, Card } from "@/components/shared";
 import { ManualRegistrationDialog } from "@/components/admin/ManualRegistrationDialog";
 import {
-  IssueCertificatesDialog, LearnerQuizzesDialog, MessagesCard, ProjectReviewDialog, QuestionsCard, SessionMessageDialog, TrainerAssign,
+  IssueCertificatesDialog, LearnerQuizzesDialog, ProjectReviewDialog, SessionMessageDialog,
 } from "@/components/admin/SessionActions";
+import { ContentTab } from "@/components/admin/suivi/ContentTab";
+import { LearnersTab } from "@/components/admin/suivi/LearnersTab";
+import { LivesTab } from "@/components/admin/suivi/LivesTab";
+import { OverviewTab } from "@/components/admin/suivi/OverviewTab";
+import { QuizTab } from "@/components/admin/suivi/QuizTab";
 import { DemoDataBanner } from "@/components/learner/LearnerShell";
 import {
   Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle,
 } from "@/components/ui/dialog";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { EVALUATION_KEYS, useSaveAttendance, useSessionTracking } from "@/hooks/useEvaluations";
 import { useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/useAuth";
-import { cn } from "@/lib/utils";
-import { csvRow, downloadCsv } from "@/lib/csv";
-import {
-  CERTIFICATE_STATUS_LABELS,
-  PROJECT_STATUS_LABELS,
-  type CertificateTrackingStatus,
-  type ProjectStatus,
-  type SessionLive,
-  type SessionTracking,
-  type TrackedLearner,
-} from "@/types/evaluation.type";
+import { SEGMENT_ORDER, segmentCounts, type SegmentFilter } from "@/lib/tracking";
+import type { LearnerSegment, SessionTracking, TrackedLearner } from "@/types/evaluation.type";
 
-const AVATAR_COLORS = ["#5B4B8A", "#0F5C73", "#8A5A00", "#1A3A5B", "#9A2E06", "#1F6B4F"];
-const ROW_GRID = "lg:grid lg:grid-cols-[28px_minmax(0,2fr)_minmax(0,1.3fr)_minmax(0,0.6fr)_minmax(0,1fr)_minmax(0,1fr)] lg:items-center lg:gap-3";
+const TABS = [
+  { value: "vue", label: "Vue d'ensemble" },
+  { value: "apprenants", label: "Apprenants" },
+  { value: "contenu", label: "Contenu" },
+  { value: "quiz", label: "Quiz" },
+  { value: "lives", label: "Lives" },
+] as const;
 
-const PROJECT_PILL: Record<ProjectStatus, "success" | "warning" | "error"> = {
-  VALIDATED: "success",
-  SUBMITTED: "warning",
-  CHANGES_REQUESTED: "warning",
-  NOT_STARTED: "error",
-};
+type TabValue = (typeof TABS)[number]["value"];
 
-const CERT_PILL: Record<CertificateTrackingStatus, "success" | "neutral" | "error" | "info" | "warning"> = {
-  READY: "success",
-  TO_VALIDATE: "warning",
-  PENDING: "neutral",
-  AT_RISK: "error",
-  ISSUED: "info",
-};
-
-function initials(name: string): string {
-  return name.split(" ").map((w) => w[0]).join("").slice(0, 2).toUpperCase();
+function parseTab(raw: string | null): TabValue {
+  return TABS.some((t) => t.value === raw) ? (raw as TabValue) : "vue";
 }
 
-function avatarColor(name: string): string {
-  return AVATAR_COLORS[name.split("").reduce((a, c) => a + c.charCodeAt(0), 0) % AVATAR_COLORS.length];
-}
-
-function formatDate(iso: string | null): string {
-  return iso ? format(new Date(iso), "d MMM yyyy", { locale: fr }) : "—";
-}
-
-function exportCsv(tracking: SessionTracking) {
-  const header = ["Apprenant", "Profil", "Progression (%)", "Quiz réussis", "Quiz total", "Projet final", "Certificat"];
-  const rows = tracking.learners.map((l) => [
-    l.name, l.subtitle ?? "", l.progressPercent, l.quizPassed, l.quizTotal,
-    PROJECT_STATUS_LABELS[l.project], CERTIFICATE_STATUS_LABELS[l.certificate],
-  ]);
-  downloadCsv(
-    `suivi-${tracking.sessionName.toLowerCase().replace(/[^a-z0-9]+/g, "-")}.csv`,
-    [header, ...rows].map(csvRow),
-  );
-}
-
-function progressColor(p: number): string {
-  return p >= 85 ? "#1F6B4F" : "#8A5A00";
-}
-
-function LearnerRow({ l, selected, onToggle, onReview, onQuizzes }: { l: TrackedLearner; selected: boolean; onToggle: () => void; onReview: () => void; onQuizzes: () => void }) {
-  return (
-    <div className={cn("flex flex-col gap-3 border-b border-[#E7E0D4] px-4 py-4 text-sm lg:py-3.5", ROW_GRID)}>
-      <span className="flex items-center gap-3">
-        <input
-          type="checkbox"
-          aria-label={`Sélectionner ${l.name}`}
-          checked={selected}
-          onChange={onToggle}
-          className="h-[18px] w-[18px] accent-[#1A3A5B]"
-        />
-        <span className="flex min-w-0 items-center gap-2 lg:hidden">
-          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-pill text-xs font-bold text-white" style={{ background: avatarColor(l.name) }}>
-            {initials(l.name)}
-          </span>
-          <span className="flex flex-col"><span className="font-bold">{l.name}</span><span className="text-xs text-ink-secondary">{l.subtitle}</span></span>
-        </span>
-      </span>
-      <span className="hidden min-w-0 items-center gap-2 lg:flex">
-        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-pill text-xs font-bold text-white" style={{ background: avatarColor(l.name) }}>
-          {initials(l.name)}
-        </span>
-        <span className="flex min-w-0 flex-col"><span className="truncate font-bold">{l.name}</span><span className="truncate text-xs text-ink-secondary">{l.subtitle}</span></span>
-      </span>
-      <span className="flex flex-col gap-1.5">
-        <div
-          role="progressbar"
-          aria-label={`Progression de ${l.name}`}
-          aria-valuenow={l.progressPercent}
-          aria-valuemin={0}
-          aria-valuemax={100}
-          className="h-2 overflow-hidden rounded-pill bg-[#ECE6DB]"
-        >
-          <div className="h-full rounded-pill" style={{ width: `${l.progressPercent}%`, background: progressColor(l.progressPercent) }} />
-        </div>
-        <span className="text-xs text-ink-secondary">{l.progressPercent} %</span>
-      </span>
-      <span className="flex flex-wrap items-center gap-2 font-semibold">
-        <span><span className="font-normal text-ink-secondary lg:hidden">Quiz : </span>{l.quizPassed}/{l.quizTotal}</span>
-        {l.quizTotal > 0 && (
-          <button type="button" onClick={onQuizzes} className="text-xs font-semibold text-navy underline underline-offset-2 hover:text-cta" aria-label={`Quiz de ${l.name}`}>Gérer</button>
-        )}
-      </span>
-      <span className="flex flex-wrap items-center gap-2">
-        <Pill variant={PROJECT_PILL[l.project]}>{PROJECT_STATUS_LABELS[l.project]}</Pill>
-        {(l.project === "SUBMITTED" || l.project === "CHANGES_REQUESTED") && (
-          <button type="button" onClick={onReview} className="text-xs font-semibold text-navy underline underline-offset-2 hover:text-cta">Corriger</button>
-        )}
-      </span>
-      <span><Pill variant={CERT_PILL[l.certificate]}>{CERTIFICATE_STATUS_LABELS[l.certificate]}</Pill></span>
-    </div>
-  );
+function parseSegment(raw: string | null): SegmentFilter {
+  if (raw === "TO_FOLLOW") return raw;
+  return SEGMENT_ORDER.includes(raw as LearnerSegment) ? (raw as LearnerSegment) : "ALL";
 }
 
 function AttendanceDialog({
@@ -217,24 +133,6 @@ function AttendanceDialog({
   );
 }
 
-function LiveRow({ live, total }: { live: SessionLive; total: number }) {
-  let pill: React.ReactNode;
-  if (live.presentLearnerIds) {
-    const n = live.presentLearnerIds.length;
-    pill = <Pill variant={total > 0 && n / total >= 0.75 ? "success" : "warning"}>{n === total ? `${n}/${total} présents` : `${n}/${total}`}</Pill>;
-  } else if (live.status === "UPCOMING") {
-    pill = <Pill variant="neutral">À venir</Pill>;
-  } else {
-    pill = <Pill variant="warning">Appel à faire</Pill>;
-  }
-  return (
-    <div className="flex items-center justify-between gap-3 border-b border-[#E7E0D4] py-2 text-sm">
-      <span className="min-w-0 truncate">{live.title}</span>
-      {pill}
-    </div>
-  );
-}
-
 export default function AdminSessionSuivi() {
   const { id } = useParams<{ id: string }>();
   const { can } = useAuth();
@@ -242,6 +140,9 @@ export default function AdminSessionSuivi() {
   const canOpenProgram = can("PROGRAM_MANAGE");
   const { data: result, isLoading, isError } = useSessionTracking(id);
   const tracking = result?.data;
+  const [params, setParams] = useSearchParams();
+  const tab = parseTab(params.get("onglet"));
+  const segment = parseSegment(params.get("situation"));
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [attendanceOpen, setAttendanceOpen] = useState(false);
   const [addOpen, setAddOpen] = useState(false);
@@ -253,17 +154,24 @@ export default function AdminSessionSuivi() {
   const canForce = can("CERTIFICATES_OVERRIDE");          // délivrer un certificat par dérogation
   const canAddLearner = can("ENROLLMENTS_MANAGE");
   const canAssignTrainer = can("SESSIONS_ASSIGN");
-  const canIssueCertificate = can("CERTIFICATES_MANAGE");
+
+  // Les données de démonstration n'ont pas de parcours détaillé : pas de lien vers une fiche qui n'existerait pas
+  const learnerHref = useMemo(
+    () => (id && !result?.demo ? (learnerId: string) => `/admin/sessions/${id}/apprenants/${learnerId}` : null),
+    [id, result?.demo],
+  );
 
   const kpis = useMemo(() => {
     if (!tracking) return [];
     const n = tracking.learners.length;
+    const counts = segmentCounts(tracking.learners);
     const avg = n === 0 ? 0 : Math.round(tracking.learners.reduce((a, l) => a + l.progressPercent, 0) / n);
     return [
       { label: "Inscrits", value: `${n} / ${tracking.capacity}` },
+      { label: "Actifs", value: `${counts.ACTIVE} / ${n}` },
       { label: "Progression moyenne", value: `${avg} %` },
+      { label: "À relancer", value: String(counts.SLOWING + counts.DROPPED + counts.NOT_STARTED) },
       { label: "Projets à corriger", value: String(tracking.learners.filter((l) => l.project === "SUBMITTED").length) },
-      { label: "Certificats délivrés", value: String(tracking.learners.filter((l) => l.certificate === "ISSUED").length) },
       { label: "Certificats à valider", value: String(tracking.learners.filter((l) => l.certificate === "TO_VALIDATE").length) },
     ];
   }, [tracking]);
@@ -275,7 +183,13 @@ export default function AdminSessionSuivi() {
       return next;
     });
 
-  const dates = tracking ? `${formatDate(tracking.startDate)} → ${formatDate(tracking.endDate)}` : "";
+  const goTo = (nextTab: TabValue, nextSegment: SegmentFilter = "ALL") =>
+    setParams((prev) => {
+      const next = new URLSearchParams(prev);
+      if (nextTab === "vue") next.delete("onglet"); else next.set("onglet", nextTab);
+      if (nextSegment === "ALL") next.delete("situation"); else next.set("situation", nextSegment);
+      return next;
+    }, { replace: true });
 
   return (
     <AdminLayout
@@ -300,7 +214,7 @@ export default function AdminSessionSuivi() {
 
         {tracking && id && (
           <>
-            <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+            <div className="grid grid-cols-2 gap-4 lg:grid-cols-3 2xl:grid-cols-6">
               {kpis.map((k) => (
                 <Card key={k.label} radius="stat" className="flex flex-col gap-2 border border-[#E7E0D4] p-5">
                   <span className="text-sm text-ink-secondary">{k.label}</span>
@@ -309,86 +223,51 @@ export default function AdminSessionSuivi() {
               ))}
             </div>
 
-            <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 xl:grid-cols-[minmax(0,1fr)_320px]">
-              <Card radius="stat" className="flex min-w-0 flex-col gap-4 border border-[#E7E0D4] p-5 lg:p-6">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <h2 className="font-heading text-xl font-bold text-navy">Apprenants ({tracking.learners.length})</h2>
-                  <div className="flex flex-wrap gap-2.5">
-                    <Button type="button" variant="outline" shape="rounded" size="sm" onClick={() => exportCsv(tracking)}>
-                      <Download />Exporter CSV
-                    </Button>
-                    <Button type="button" variant="outline" shape="rounded" size="sm" disabled={tracking.learners.length === 0} onClick={() => { setSelected(new Set()); setMessageOpen(true); }}>
-                      <MessageCircle />Écrire à la session
-                    </Button>
-                    {canAddLearner && (
-                      <Button type="button" variant="navy" shape="rounded" size="sm" onClick={() => setAddOpen(true)}>
-                        <Plus />Ajouter un apprenant
-                      </Button>
-                    )}
-                  </div>
-                </div>
+            <Tabs value={tab} onValueChange={(v) => goTo(parseTab(v), v === "apprenants" ? segment : "ALL")} className="flex flex-col gap-5">
+              <TabsList aria-label="Sections du suivi" className="h-auto w-full justify-start gap-1 overflow-x-auto rounded-xl bg-[#ECE6DB] p-1">
+                {TABS.map((t) => (
+                  <TabsTrigger
+                    key={t.value}
+                    value={t.value}
+                    className="rounded-[10px] px-4 py-2 text-sm font-semibold text-ink-secondary data-[state=active]:bg-white data-[state=active]:text-navy"
+                  >
+                    {t.label}
+                  </TabsTrigger>
+                ))}
+              </TabsList>
 
-                {selected.size > 0 && (
-                  <div className="flex flex-wrap items-center gap-3 rounded-xl bg-info-bg px-4 py-3">
-                    <span className="flex-1 font-bold text-navy">
-                      {selected.size} apprenant{selected.size > 1 ? "s" : ""} sélectionné{selected.size > 1 ? "s" : ""}
-                    </span>
-                    <Button type="button" variant="outline" shape="rounded" size="sm" onClick={() => setMessageOpen(true)}>
-                      <MessageCircle />Envoyer un message
-                    </Button>
-                    <Button type="button" variant="navy" shape="rounded" size="sm" onClick={() => setIssueOpen(true)}>
-                      <Award />Délivrer le certificat
-                    </Button>
-                  </div>
-                )}
-
-                <div className="flex flex-col">
-                  <div className={cn("hidden rounded-[10px] bg-app-bg px-4 py-3 text-xs font-bold tracking-[0.8px] text-ink-secondary", ROW_GRID)}>
-                    <span /><span>APPRENANT</span><span>PROGRESSION</span><span>QUIZ</span><span>PROJET FINAL</span><span>CERTIFICAT</span>
-                  </div>
-                  {tracking.learners.length === 0 && (
-                    <p className="px-4 py-6 text-sm text-ink-secondary">Aucun apprenant inscrit à cette session pour le moment.</p>
-                  )}
-                  {tracking.learners.map((l) => (
-                    <LearnerRow key={l.learnerId} l={l} selected={selected.has(l.learnerId)} onToggle={() => toggle(l.learnerId)} onReview={() => setReviewing(l)} onQuizzes={() => setQuizzesOf(l)} />
-                  ))}
-                </div>
-              </Card>
-
-              <div className="flex min-w-0 flex-col gap-5">
-                <Card radius="stat" className="flex flex-col gap-1 border border-[#E7E0D4] p-5 lg:p-6">
-                  <h2 className="mb-2 font-heading text-xl font-bold text-navy">Session</h2>
-                  {[
-                    ["Formation", tracking.formationTitle],
-                    ["Dispensé par", tracking.deliveredBy],
-                    ["Formateur", tracking.trainerName ?? "—"],
-                    ["Dates", dates],
-                    ["Format", tracking.formatLabel],
-                    ["Statut", tracking.statusLabel],
-                  ].map(([k, v]) => (
-                    <div key={k} className="flex justify-between gap-3 border-b border-[#E7E0D4] py-2 text-sm last:border-b-0">
-                      <span className="text-ink-secondary">{k}</span>
-                      <span className="text-right font-semibold">{v}</span>
-                    </div>
-                  ))}
-                  {canAssignTrainer && <TrainerAssign sessionId={id} currentName={tracking.trainerName} />}
-                </Card>
-
-                <Card radius="stat" className="flex flex-col gap-1 border border-[#E7E0D4] p-5 lg:p-6">
-                  <h2 className="mb-2 font-heading text-xl font-bold text-navy">Lives & présence</h2>
-                  {tracking.lives.length === 0 && <p className="text-sm text-ink-secondary">Aucune séance planifiée.</p>}
-                  {tracking.lives.map((live) => <LiveRow key={live.id} live={live} total={tracking.learners.length} />)}
-                  {tracking.lives.length > 0 && tracking.learners.length > 0 && (
-                    <Button type="button" variant="outline" shape="rounded" className="mt-3" onClick={() => setAttendanceOpen(true)}>
-                      <Check />Faire l'appel
-                    </Button>
-                  )}
-                </Card>
-
-                <QuestionsCard sessionId={id} />
-                <MessagesCard sessionId={id} />
-              </div>
-            </div>
+              <TabsContent value="vue" className="mt-0">
+                <OverviewTab
+                  tracking={tracking}
+                  sessionId={id}
+                  canAssignTrainer={canAssignTrainer}
+                  learnerHref={learnerHref}
+                  onPickSegment={(s) => goTo("apprenants", s)}
+                />
+              </TabsContent>
+              <TabsContent value="apprenants" className="mt-0">
+                <LearnersTab
+                  tracking={tracking}
+                  segment={segment}
+                  onSegmentChange={(s) => goTo("apprenants", s)}
+                  selected={selected}
+                  onToggle={toggle}
+                  onSelectionClear={() => setSelected(new Set())}
+                  learnerHref={learnerHref}
+                  canAddLearner={canAddLearner}
+                  onAdd={() => setAddOpen(true)}
+                  onMessage={() => setMessageOpen(true)}
+                  onIssue={() => setIssueOpen(true)}
+                  onReview={setReviewing}
+                  onQuizzes={setQuizzesOf}
+                />
+              </TabsContent>
+              <TabsContent value="contenu" className="mt-0"><ContentTab tracking={tracking} /></TabsContent>
+              <TabsContent value="quiz" className="mt-0"><QuizTab tracking={tracking} /></TabsContent>
+              <TabsContent value="lives" className="mt-0">
+                <LivesTab tracking={tracking} onTakeAttendance={() => setAttendanceOpen(true)} />
+              </TabsContent>
+            </Tabs>
 
             {addOpen && <ManualRegistrationDialog presetFormationId={tracking.formationId ?? undefined} presetSessionId={id} onClose={() => setAddOpen(false)} />}
             {messageOpen && (

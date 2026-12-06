@@ -18,7 +18,10 @@ import type {
   QuizSubmission,
   QuizSummary,
   SessionLive,
+  LessonStat,
+  QuizStat,
   SessionTracking,
+  TrackedLearner,
 } from "@/types/evaluation.type";
 import { buildDemoContent, DEMO_FORMATION_ID } from "@/config/demoCourse";
 import { flattenLessons } from "@/types/course.type";
@@ -288,14 +291,39 @@ export function removeDemoProjectFile(fileId: string): void {
 
 // ─── Suivi de session (admin) ─────────────────────────────────────────────────
 
-const DEMO_LEARNERS = [
-  { learnerId: "demo-ln1", name: "Awa Ndiaye", subtitle: "Banque · CBAO", progressPercent: 100, quizPassed: 4, quizTotal: 4, project: "VALIDATED", certificate: "READY" },
-  { learnerId: "demo-ln2", name: "Moussa Sarr", subtitle: "Audit", progressPercent: 92, quizPassed: 4, quizTotal: 4, project: "SUBMITTED", certificate: "PENDING" },
-  { learnerId: "demo-ln3", name: "Fatou Kane", subtitle: "RH", progressPercent: 88, quizPassed: 3, quizTotal: 4, project: "SUBMITTED", certificate: "PENDING" },
-  { learnerId: "demo-ln4", name: "Ibrahima Ba", subtitle: "Finance", progressPercent: 71, quizPassed: 3, quizTotal: 4, project: "NOT_STARTED", certificate: "PENDING" },
-  { learnerId: "demo-ln5", name: "Aminata Diallo", subtitle: "Commercial", progressPercent: 45, quizPassed: 2, quizTotal: 4, project: "NOT_STARTED", certificate: "AT_RISK" },
-  { learnerId: "demo-ln6", name: "Oumar Seck", subtitle: "Comptabilité", progressPercent: 100, quizPassed: 4, quizTotal: 4, project: "VALIDATED", certificate: "ISSUED" },
-] as const;
+const HOUR = 3_600_000;
+const iso = (agoMs: number) => new Date(Date.now() - agoMs).toISOString();
+
+/** Les nouveaux champs de suivi (activité, segment, leçons) sont déduits ici : la démo n'a pas de journal d'activité. */
+const DEMO_LEARNERS: TrackedLearner[] = [
+  { learnerId: "demo-ln1", name: "Awa Ndiaye", subtitle: "Banque · CBAO", progressPercent: 100, quizPassed: 4, quizTotal: 4, project: "VALIDATED", certificate: "READY",
+    lastActivityAt: iso(30 * HOUR), startedAt: iso(26 * 24 * HOUR), lessonsCompleted: 12, lessonsTotal: 12, activeDays: 14, segment: "COMPLETED", livesPresent: 3, livesTotal: 3, quizAverage: 91 },
+  { learnerId: "demo-ln2", name: "Moussa Sarr", subtitle: "Audit", progressPercent: 92, quizPassed: 4, quizTotal: 4, project: "SUBMITTED", certificate: "PENDING",
+    lastActivityAt: iso(3 * HOUR), startedAt: iso(25 * 24 * HOUR), lessonsCompleted: 11, lessonsTotal: 12, activeDays: 17, segment: "ACTIVE", livesPresent: 3, livesTotal: 3, quizAverage: 84 },
+  { learnerId: "demo-ln3", name: "Fatou Kane", subtitle: "RH", progressPercent: 88, quizPassed: 3, quizTotal: 4, project: "SUBMITTED", certificate: "PENDING",
+    lastActivityAt: iso(4 * 24 * HOUR), startedAt: iso(24 * 24 * HOUR), lessonsCompleted: 10, lessonsTotal: 12, activeDays: 11, segment: "SLOWING", livesPresent: 2, livesTotal: 3, quizAverage: 76 },
+  { learnerId: "demo-ln4", name: "Ibrahima Ba", subtitle: "Finance", progressPercent: 71, quizPassed: 3, quizTotal: 4, project: "NOT_STARTED", certificate: "PENDING",
+    lastActivityAt: iso(11 * 24 * HOUR), startedAt: iso(24 * 24 * HOUR), lessonsCompleted: 8, lessonsTotal: 12, activeDays: 8, segment: "DROPPED", livesPresent: 2, livesTotal: 3, quizAverage: 72 },
+  { learnerId: "demo-ln5", name: "Aminata Diallo", subtitle: "Commercial", progressPercent: 45, quizPassed: 2, quizTotal: 4, project: "NOT_STARTED", certificate: "AT_RISK",
+    lastActivityAt: iso(2 * 24 * HOUR), startedAt: iso(20 * 24 * HOUR), lessonsCompleted: 5, lessonsTotal: 12, activeDays: 6, segment: "SLOWING", livesPresent: 1, livesTotal: 3, quizAverage: 64 },
+  { learnerId: "demo-ln6", name: "Oumar Seck", subtitle: "Comptabilité", progressPercent: 100, quizPassed: 4, quizTotal: 4, project: "VALIDATED", certificate: "ISSUED",
+    lastActivityAt: iso(6 * 24 * HOUR), startedAt: iso(27 * 24 * HOUR), lessonsCompleted: 12, lessonsTotal: 12, activeDays: 15, segment: "COMPLETED", livesPresent: 3, livesTotal: 3, quizAverage: 95 },
+];
+
+const DEMO_LESSON_STATS: LessonStat[] = [
+  { lessonId: "demo-ls1", moduleId: "demo-m1", moduleTitle: "Module 1 — Macros", title: "Enregistrer une macro", type: "VIDEO", learnersStarted: 6, learnersCompleted: 6 },
+  { lessonId: "demo-ls2", moduleId: "demo-m1", moduleTitle: "Module 1 — Macros", title: "Quiz — Macros", type: "QUIZ", learnersStarted: 6, learnersCompleted: 6 },
+  { lessonId: "demo-ls3", moduleId: "demo-m2", moduleTitle: "Module 2 — Procédures", title: "Écrire une procédure", type: "VIDEO", learnersStarted: 6, learnersCompleted: 5 },
+  { lessonId: "demo-ls4", moduleId: "demo-m2", moduleTitle: "Module 2 — Procédures", title: "Quiz — Procédures", type: "QUIZ", learnersStarted: 5, learnersCompleted: 4 },
+  { lessonId: "demo-ls5", moduleId: "demo-m3", moduleTitle: "Module 3 — Formulaires", title: "Concevoir un formulaire", type: "VIDEO", learnersStarted: 5, learnersCompleted: 2 },
+  { lessonId: "demo-ls6", moduleId: "demo-m3", moduleTitle: "Module 3 — Formulaires", title: "Quiz — Formulaires", type: "QUIZ", learnersStarted: 4, learnersCompleted: 2 },
+];
+
+const DEMO_QUIZ_STATS: QuizStat[] = [
+  { lessonId: "demo-ls2", title: "Quiz — Macros", passThreshold: 70, learnersAttempted: 6, learnersPassed: 6, averageBestScore: 88, totalAttempts: 7 },
+  { lessonId: "demo-ls4", title: "Quiz — Procédures", passThreshold: 70, learnersAttempted: 5, learnersPassed: 4, averageBestScore: 79, totalAttempts: 8 },
+  { lessonId: "demo-ls6", title: "Quiz — Formulaires", passThreshold: 70, learnersAttempted: 4, learnersPassed: 2, averageBestScore: 66, totalAttempts: 9 },
+];
 
 const ALL_IDS = DEMO_LEARNERS.map((l) => l.learnerId);
 
@@ -330,6 +358,10 @@ export function buildDemoTracking(sessionId: string): SessionTracking {
     capacity: 15,
     learners: DEMO_LEARNERS.map((l) => ({ ...l })),
     lives,
+    lessonStats: DEMO_LESSON_STATS.map((l) => ({ ...l })),
+    quizStats: DEMO_QUIZ_STATS.map((q) => ({ ...q })),
+    activeHours: 48,
+    slowingDays: 7,
   };
 }
 

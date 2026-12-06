@@ -15,6 +15,7 @@ import type {
   QuizAttemptResult,
   QuizAttemptStart,
   QuizSubmission,
+  LearnerProgress,
   SessionLive,
   SessionTracking,
 } from "@/types/evaluation.type";
@@ -83,6 +84,10 @@ export const evaluationService = {
       () => httpClient.get<SessionTracking>(`/admin/sessions/${sessionId}/tracking`),
       () => buildDemoTracking(sessionId)
     ),
+
+  /** Parcours détaillé d'un apprenant. Pas de repli démo : un détail inventé induirait l'équipe en erreur. */
+  getLearnerProgress: (sessionId: string, learnerId: string) =>
+    httpClient.get<LearnerProgress>(`/admin/sessions/${sessionId}/learners/${learnerId}/progress`),
 
   saveAttendance: (sessionId: string, liveId: string, update: AttendanceUpdate) =>
     writeOrDemo(
