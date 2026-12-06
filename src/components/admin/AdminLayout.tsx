@@ -40,6 +40,7 @@ import {
   SlidersHorizontal,
   HeartHandshake,
   Scale,
+  Activity,
 } from "lucide-react";
 
 type PermNavItem = AppNavItem & { access: readonly string[] };
@@ -48,6 +49,7 @@ type PermNavItem = AppNavItem & { access: readonly string[] };
 const navItems: PermNavItem[] = [
   { href: "/admin/espace", label: "Mon espace", icon: Home, access: ACCESS.ESPACE },
   { href: "/admin", label: "Tableau de bord", icon: LayoutDashboard, exact: true, access: ACCESS.DASHBOARD },
+  { href: "/admin/suivi", label: "Suivi des apprenants", icon: Activity, section: "Pédagogie", access: ACCESS.SESSION_FOLLOW },
   { href: "/admin/bootcamps", label: "Formations", icon: BookOpen, section: "Catalogue", access: ACCESS.CATALOG },
   { href: "/admin/domaines", label: "Domaines", icon: Layers, section: "Catalogue", access: ACCESS.CATALOG },
   { href: "/admin/partenaires", label: "Partenaires", icon: Handshake, section: "Catalogue", access: ACCESS.PARTNERS },
