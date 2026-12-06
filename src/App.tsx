@@ -77,6 +77,7 @@ const AdminPaiements = lazy(() => import('./pages/admin/AdminPaiements'));
 const AdminFormationEditor = lazy(() => import('./pages/admin/AdminFormationEditor'));
 const AdminQuizBank = lazy(() => import('./pages/admin/AdminQuizBank'));
 const AdminSessionSuivi = lazy(() => import('./pages/admin/AdminSessionSuivi'));
+const AdminLearnerProgress = lazy(() => import('./pages/admin/AdminLearnerProgress'));
 const AdminApprenants = lazy(() => import('./pages/admin/AdminApprenants'));
 const AdminNewsletter = lazy(() => import('./pages/admin/AdminNewsletter'));
 const AdminContenus = lazy(() => import('./pages/admin/AdminContenus'));
@@ -252,6 +253,7 @@ const App = () => (
                   <Route path="/admin/domaines" element={<ProtectedRoute permissions={ACCESS.CATALOG}><AdminDomaines /></ProtectedRoute>} />
                   <Route path="/admin/partenaires" element={<ProtectedRoute permissions={ACCESS.PARTNERS}><AdminPartenaires /></ProtectedRoute>} />
                   <Route path="/admin/sessions/:id" element={<ProtectedRoute permissions={ACCESS.SESSION_FOLLOW}><AdminSessionSuivi /></ProtectedRoute>} />
+                  <Route path="/admin/sessions/:id/apprenants/:learnerId" element={<ProtectedRoute permissions={ACCESS.SESSION_FOLLOW}><AdminLearnerProgress /></ProtectedRoute>} />
                   <Route path="/admin/paiements" element={<ProtectedRoute permissions={ACCESS.PAYMENTS}><AdminPaiements /></ProtectedRoute>} />
                   <Route path="/admin/candidatures" element={<ProtectedRoute permissions={ACCESS.APPLICATIONS}><AdminCandidatures /></ProtectedRoute>} />
                   <Route path="/admin/inscriptions" element={<Navigate to="/admin/candidatures?etape=ARCHIVED" replace />} />

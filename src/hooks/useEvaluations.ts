@@ -8,6 +8,7 @@ import type { AttendanceUpdate, QuizSubmission } from "@/types/evaluation.type";
 export const EVALUATION_KEYS = {
   overview: (formationId: string) => ["learner", "evaluations", formationId] as const,
   tracking: (sessionId: string) => ["admin", "session-tracking", sessionId] as const,
+  learnerProgress: (sessionId: string, learnerId: string) => ["admin", "session-tracking", sessionId, "learner", learnerId] as const,
 };
 
 export function useEvaluationsOverview(formationId: string | undefined) {
@@ -62,6 +63,17 @@ export function useSessionTracking(sessionId: string | undefined) {
     queryFn: () => evaluationService.getSessionTracking(sessionId as string),
     enabled: !!sessionId,
     staleTime: QUERY_CONFIG.staleTime,
+  });
+}
+
+export function useLearnerProgress(sessionId: string | undefined, learnerId: string | undefined) {
+  return useQuery({
+    queryKey: EVALUATION_KEYS.learnerProgress(sessionId ?? "", learnerId ?? ""),
+    queryFn: () => evaluationService.getLearnerProgress(sessionId as string, learnerId as string),
+    enabled: !!sessionId && !!learnerId,
+    // Ce qu'on regarde ici est l'état d'un apprenant maintenant : on relit à chaque ouverture
+    staleTime: 0,
+    refetchOnMount: "always",
   });
 }
 
