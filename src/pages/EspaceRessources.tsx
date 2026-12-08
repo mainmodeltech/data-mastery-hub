@@ -4,10 +4,11 @@
  * n'est pas réussi (le serveur ne la fournit qu'ensuite).
  */
 import { Link } from "react-router-dom";
-import { Download, FileText, Loader2, Lock } from "lucide-react";
+import { FileText, Loader2, Lock } from "lucide-react";
 
 import { Card } from "@/components/shared";
 import { LearnerShell } from "@/components/learner/LearnerShell";
+import { ResourceLink } from "@/components/learner/ResourceLink";
 import { useLearnerResources } from "@/hooks/useLearner";
 import type { ResourceEntry } from "@/services/api/learnerService";
 
@@ -50,15 +51,7 @@ export default function EspaceRessources() {
                   {r.locked && !r.url ? (
                     <span className="flex items-center gap-1 text-xs text-ink-secondary"><Lock className="h-4 w-4" aria-hidden="true" />Après le quiz</span>
                   ) : r.url ? (
-                    <a
-                      href={r.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      aria-label={`Télécharger ${r.name}`}
-                      className="flex h-10 w-10 items-center justify-center rounded-[10px] border border-[#E7E0D4] text-navy"
-                    >
-                      <Download className="h-[18px] w-[18px]" />
-                    </a>
+                    <ResourceLink url={r.url} name={r.name} />
                   ) : null}
                 </li>
               ))}
