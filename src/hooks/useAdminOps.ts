@@ -107,8 +107,28 @@ export function useValidateCertificates() {
   });
 }
 
+/** Envoi ou renvoi : la liste est rafraîchie pour afficher la date du dernier envoi. */
 export function useResendCertificate() {
-  return useMutation({ mutationFn: (publicId: string) => certificateAdminService.resend(publicId) });
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (publicId: string) => certificateAdminService.resend(publicId),
+    onSuccess: () => qc.invalidateQueries({ queryKey: OPS_KEYS.certificates }),
+  });
+}
+
+/** Ajoute ou corrige l'adresse d'un certificat saisi à la main (et l'envoie si `send`). */
+export function useSetCertificateEmail() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ publicId, email, send }: { publicId: string; email: string; send: boolean }) =>
+      certificateAdminService.setEmail(publicId, email, send),
+    onSuccess: () => qc.invalidateQueries({ queryKey: OPS_KEYS.certificates }),
+  });
+}
+
+/** Exemplaire du message envoyé à la personne connectée, pour juger le rendu avant d'écrire aux anciens. */
+export function useSendCertificatePreviewEmail() {
+  return useMutation({ mutationFn: (publicId: string) => certificateAdminService.previewEmail(publicId) });
 }
 
 // ─── Journal d'e-mails ────────────────────────────────────────────────────────

@@ -1,7 +1,8 @@
 /**
  * ManualCertificateDialog — « Délivrer un certificat » : pour une personne qui n'est pas dans la base (cohorte terminée avant le suivi,
- * formation donnée hors plateforme). On saisit le nom, la formation, la période… ; le certificat est valide aussitôt, sans e-mail, et
- * l'écran de confirmation donne tout de suite le lien de vérification à partager (LinkedIn, e-mail de l'équipe).
+ * formation donnée hors plateforme). On saisit le nom, la formation, la période… ; le certificat est valide aussitôt. Avec une adresse
+ * e-mail, il est envoyé à la personne (case « envoyer maintenant », cochée par défaut) ; sans adresse, l'écran de confirmation donne
+ * le lien de vérification à partager.
  * Réservé au droit de dérogation (le serveur le vérifie aussi).
  */
 import { useMemo, useState, type ReactNode } from "react";
@@ -38,6 +39,8 @@ export function ManualCertificateDialog({ onClose, onIssued }: { onClose: () => 
   const [submitted, setSubmitted] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
   const [created, setCreated] = useState<AdminCertificate | null>(null);
+  /** Adresse à laquelle le message est parti (l'envoi se fait juste après l'enregistrement : on retient l'intention). */
+  const [sentTo, setSentTo] = useState<string | null>(null);
   const [downloading, setDownloading] = useState(false);
 
   const errors = validateManualCertificate(form, today);
@@ -62,7 +65,9 @@ export function ManualCertificateDialog({ onClose, onIssued }: { onClose: () => 
     setServerError(null);
     if (Object.keys(errors).length > 0) return;
     try {
-      const certificate = await issue.mutateAsync(toPayload(form));
+      const payload = toPayload(form);
+      const certificate = await issue.mutateAsync(payload);
+      setSentTo(payload.email && payload.sendEmail ? payload.email : null);
       setCreated(certificate);
       onIssued?.(certificate);
     } catch (err) {
@@ -82,7 +87,9 @@ export function ManualCertificateDialog({ onClose, onIssued }: { onClose: () => 
     finally { setDownloading(false); }
   };
 
-  const another = () => { setCreated(null); setSubmitted(false); setServerError(null); setForm(emptyManualCertificate(today)); };
+  const another = () => { setCreated(null); setSentTo(null); setSubmitted(false); setServerError(null); setForm(emptyManualCertificate(today)); };
+
+  const hasAddress = form.email.trim() !== "" && !errors.email;
 
   return (
     <Dialog open onOpenChange={(o) => !o && !issue.isPending && onClose()}>
@@ -92,7 +99,11 @@ export function ManualCertificateDialog({ onClose, onIssued }: { onClose: () => 
             <DialogHeader>
               <DialogTitle className="font-heading text-xl font-bold text-navy">Certificat délivré à {created.learnerName}</DialogTitle>
               <DialogDescription className="text-ink-secondary">
-                Il est valide dès maintenant. Aucun e-mail n'est parti : partagez le lien ci-dessous avec la personne.
+                {sentTo
+                  ? <>Il est valide dès maintenant et lui est envoyé par e-mail à <strong className="text-ink">{sentTo}</strong>, avec le PDF et le lien de vérification.</>
+                  : created.recipientEmail
+                    ? <>Il est valide dès maintenant. Aucun e-mail n'est parti : vous pourrez l'envoyer à {created.recipientEmail} depuis la liste des certificats.</>
+                    : <>Il est valide dès maintenant. Aucun e-mail n'est parti : partagez le lien ci-dessous avec la personne, ou ajoutez son adresse depuis la liste pour le lui envoyer.</>}
               </DialogDescription>
             </DialogHeader>
             <div className="flex flex-col gap-4">
@@ -166,6 +177,19 @@ export function ManualCertificateDialog({ onClose, onIssued }: { onClose: () => 
                 <FieldError id="mc-name-err">{shown.recipientName}</FieldError>
               </Field>
 
+              <Field label="Adresse e-mail" htmlFor="mc-email"
+                hint="Facultative. Sert uniquement à envoyer le certificat : elle n'apparaît jamais sur la page publique.">
+                <input id="mc-email" type="email" inputMode="email" autoComplete="off" className={inputClass} value={form.email} maxLength={255}
+                  placeholder="prenom.nom@exemple.com" aria-invalid={!!shown.email} aria-describedby="mc-email-err"
+                  onChange={(e) => set("email", e.target.value)} />
+                <FieldError id="mc-email-err">{shown.email}</FieldError>
+              </Field>
+              {hasAddress && (
+                <SwitchRow label="Envoyer le certificat maintenant"
+                  description="La personne reçoit le PDF et le lien de vérification, avec un mot pour le partager sur LinkedIn. Décochez pour l'envoyer plus tard depuis la liste."
+                  checked={form.sendNow} onChange={(v) => set("sendNow", v)} />
+              )}
+
               <div className="grid gap-4 sm:grid-cols-2">
                 <Field label="Formation *" htmlFor="mc-title" hint="Choisissez dans le catalogue ou saisissez librement.">
                   <input id="mc-title" required list="mc-formations" autoComplete="off" className={inputClass} value={form.formationTitle} maxLength={255}
@@ -238,7 +262,7 @@ export function ManualCertificateDialog({ onClose, onIssued }: { onClose: () => 
               <div className="flex justify-end gap-3">
                 <Button type="button" variant="outline" shape="rounded" disabled={issue.isPending} onClick={onClose}>Annuler</Button>
                 <Button type="submit" shape="rounded" disabled={issue.isPending}>
-                  {issue.isPending ? <Loader2 className="animate-spin" /> : "Délivrer le certificat"}
+                  {issue.isPending ? <Loader2 className="animate-spin" /> : hasAddress && form.sendNow ? "Délivrer et envoyer" : "Délivrer le certificat"}
                 </Button>
               </div>
             </form>
