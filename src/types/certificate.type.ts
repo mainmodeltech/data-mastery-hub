@@ -19,6 +19,11 @@ export interface PublicCertificate {
   periodEnd?: string | null;
   skills: string[];
   includesProject: boolean;
+  /** Nature du certificat (absente sur d'anciennes réponses : réussite). */
+  kind?: "REUSSITE" | "PARTICIPATION" | "COACHING";
+  /** Texte libre imprimé à la place de la phrase automatique. */
+  description?: string | null;
+  honors?: boolean;
   issuedAt: string;
   issuer: string;
   signatoryName: string | null;

@@ -4,7 +4,19 @@
  * et phrase telle qu'elle sera imprimée sur le certificat. Aucune dépendance : testée avec `node --test`.
  */
 
+/** Nature du certificat : fixe le titre et la phrase imprimés (même liste que le serveur). */
+export type CertificateKind = "REUSSITE" | "PARTICIPATION" | "COACHING";
+
+export const KIND_LABELS: Record<CertificateKind, string> = {
+  REUSSITE: "De réussite",
+  PARTICIPATION: "De participation",
+  COACHING: "De coaching",
+};
+
+export const MAX_DESCRIPTION = 400;
+
 export interface ManualCertificateForm {
+  kind: CertificateKind;
   recipientName: string;
   formationTitle: string;
   durationLabel: string;
@@ -14,11 +26,16 @@ export interface ManualCertificateForm {
   /** Une compétence par ligne. */
   skills: string;
   includesProject: boolean;
+  /** Mention « avec honneurs et félicitations ». */
+  honors: boolean;
+  /** Texte libre qui remplace la phrase automatique ; vide = phrase automatique. */
+  description: string;
   trainerName: string;
   issuedOn: string;
 }
 
 export interface ManualCertificatePayload {
+  kind: CertificateKind;
   recipientName: string;
   formationTitle: string;
   durationLabel?: string;
@@ -26,6 +43,8 @@ export interface ManualCertificatePayload {
   periodEnd?: string;
   skills: string[];
   includesProject: boolean;
+  honors: boolean;
+  description?: string;
   trainerName?: string;
   issuedOn?: string;
 }
@@ -33,8 +52,8 @@ export interface ManualCertificatePayload {
 export const MAX_SKILLS = 6;
 
 export const emptyManualCertificate = (today: string): ManualCertificateForm => ({
-  recipientName: "", formationTitle: "", durationLabel: "", periodStart: "", periodEnd: "", skills: "",
-  includesProject: false, trainerName: "", issuedOn: today,
+  kind: "REUSSITE", recipientName: "", formationTitle: "", durationLabel: "", periodStart: "", periodEnd: "", skills: "",
+  includesProject: false, honors: false, description: "", trainerName: "", issuedOn: today,
 });
 
 /** Espaces superflus supprimés ; le serveur fait de même, le certificat imprime donc exactement ce qui est affiché ici. */
@@ -77,7 +96,7 @@ export type FormErrors = Partial<Record<keyof ManualCertificateForm, string>>;
 /** Erreurs par champ ; vide si la saisie peut être envoyée. `today` : AAAA-MM-JJ. */
 export function validateManualCertificate(form: ManualCertificateForm, today: string): FormErrors {
   const errors: FormErrors = {};
-  const check = (key: "recipientName" | "formationTitle" | "durationLabel" | "trainerName", label: string, max: number, required: boolean) => {
+  const check = (key: "recipientName" | "formationTitle" | "durationLabel" | "trainerName" | "description", label: string, max: number, required: boolean) => {
     const value = clean(form[key]);
     if (!value) { if (required) errors[key] = `${label} est obligatoire.`; return; }
     if (value.length > max) errors[key] = `${label} est trop long (${max} caractères au plus).`;
@@ -87,6 +106,7 @@ export function validateManualCertificate(form: ManualCertificateForm, today: st
   check("formationTitle", "La formation", 255, true);
   check("durationLabel", "La durée", 100, false);
   check("trainerName", "Le nom du formateur", 255, false);
+  check("description", "Le texte libre", MAX_DESCRIPTION, false);
 
   const skills = parseSkills(form.skills);
   if (skills.length > MAX_SKILLS) errors.skills = `${MAX_SKILLS} compétences au plus (vous en avez saisi ${skills.length}).`;
@@ -106,24 +126,41 @@ export function validateManualCertificate(form: ManualCertificateForm, today: st
 export function toPayload(form: ManualCertificateForm): ManualCertificatePayload {
   const optional = (value: string) => clean(value) || undefined;
   return {
+    kind: form.kind,
     recipientName: clean(form.recipientName),
     formationTitle: clean(form.formationTitle),
     durationLabel: optional(form.durationLabel),
     periodStart: form.periodStart || undefined,
     periodEnd: form.periodEnd || undefined,
     skills: parseSkills(form.skills),
-    includesProject: form.includesProject,
+    // Le projet final ne concerne que le certificat de réussite
+    includesProject: form.kind === "REUSSITE" && form.includesProject,
+    honors: form.honors,
+    description: optional(form.description),
     trainerName: optional(form.trainerName),
     issuedOn: form.issuedOn || undefined,
   };
 }
 
+/** Le début de la phrase automatique, selon la nature du certificat. */
+const SENTENCE_START: Record<CertificateKind, string> = {
+  REUSSITE: "pour avoir suivi et validé la formation",
+  PARTICIPATION: "pour avoir participé à la formation",
+  COACHING: "pour avoir suivi le programme de coaching",
+};
+
+/** La ligne d'introduction imprimée au-dessus du nom. */
+export const printedIntro = (form: Pick<ManualCertificateForm, "honors">): string =>
+  form.honors ? "Ce certificat est décerné avec honneurs et félicitations à" : "Ce certificat est décerné à";
+
 /** La phrase imprimée sous le nom, pour la relire avant de délivrer (même construction que le PDF). */
 export function printedSentence(form: ManualCertificateForm): string {
+  const free = clean(form.description);
+  if (free) return free;
   const title = clean(form.formationTitle) || "…";
   const duration = clean(form.durationLabel);
-  let text = `pour avoir suivi et validé la formation ${title}`;
+  let text = `${SENTENCE_START[form.kind]} ${title}`;
   if (duration) text += ` (${duration})`;
   if (form.periodStart && form.periodEnd) text += `, du ${longDate(form.periodStart)} au ${longDate(form.periodEnd)}`;
-  return text + (form.includesProject ? ", incluant un projet final évalué." : ".");
+  return text + (form.kind === "REUSSITE" && form.includesProject ? ", incluant un projet final évalué." : ".");
 }

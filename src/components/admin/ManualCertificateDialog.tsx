@@ -15,8 +15,8 @@ import { useIssueManualCertificate } from "@/hooks/useAdminOps";
 import { useToast } from "@/hooks/use-toast";
 import { saveBlob } from "@/lib/download";
 import {
-  emptyManualCertificate, MAX_SKILLS, parseSkills, printedSentence, toPayload, validateManualCertificate,
-  type ManualCertificateForm,
+  emptyManualCertificate, KIND_LABELS, MAX_DESCRIPTION, MAX_SKILLS, parseSkills, printedIntro, printedSentence, toPayload,
+  validateManualCertificate, type CertificateKind, type ManualCertificateForm,
 } from "@/lib/manualCertificate";
 import { certificateService } from "@/services/api/certificateService";
 import type { AdminCertificate } from "@/services/api/adminOpsService";
@@ -142,6 +142,24 @@ export function ManualCertificateDialog({ onClose, onIssued }: { onClose: () => 
             <form className="flex flex-col gap-4" onSubmit={(e) => void submit(e)} noValidate>
               {serverError && <ErrorNotice>{serverError}</ErrorNotice>}
 
+              <fieldset className="flex flex-col gap-2">
+                <legend className="mb-1 text-sm font-semibold text-ink">Type de certificat</legend>
+                <div role="radiogroup" aria-label="Type de certificat" className="flex flex-wrap gap-2">
+                  {(Object.keys(KIND_LABELS) as CertificateKind[]).map((k) => (
+                    <button key={k} type="button" role="radio" aria-checked={form.kind === k} onClick={() => set("kind", k)}
+                      className={`rounded-pill border px-4 py-2 text-sm font-semibold transition-colors ${form.kind === k
+                        ? "border-navy bg-navy text-white" : "border-[#E7E0D4] bg-white text-ink hover:bg-app-bg"}`}>
+                      {KIND_LABELS[k]}
+                    </button>
+                  ))}
+                </div>
+                <span className="text-xs text-ink-secondary">
+                  {form.kind === "REUSSITE" && "Pour une formation suivie et validée."}
+                  {form.kind === "PARTICIPATION" && "Pour une personne qui a participé, sans évaluation de réussite."}
+                  {form.kind === "COACHING" && "Pour un accompagnement individuel ou un programme de coaching."}
+                </span>
+              </fieldset>
+
               <Field label="Nom complet *" htmlFor="mc-name">
                 <input id="mc-name" autoFocus required autoComplete="off" className={inputClass} value={form.recipientName} maxLength={255}
                   aria-invalid={!!shown.recipientName} aria-describedby="mc-name-err" onChange={(e) => set("recipientName", e.target.value)} />
@@ -192,17 +210,29 @@ export function ManualCertificateDialog({ onClose, onIssued }: { onClose: () => 
                 <FieldError id="mc-trainer-err">{shown.trainerName}</FieldError>
               </Field>
 
-              <SwitchRow label="Projet final évalué" description="Ajoute « incluant un projet final évalué » sur le certificat."
-                checked={form.includesProject} onChange={(v) => set("includesProject", v)} />
+              <Field label="Texte libre" htmlFor="mc-description"
+                hint={`Remplace la phrase automatique (${form.description.length}/${MAX_DESCRIPTION}). Laissez vide pour la phrase par défaut. Commencez par « pour… ».`}>
+                <textarea id="mc-description" rows={3} maxLength={MAX_DESCRIPTION} className={inputClass} value={form.description}
+                  aria-invalid={!!shown.description} aria-describedby="mc-description-err" onChange={(e) => set("description", e.target.value)} />
+                <FieldError id="mc-description-err">{shown.description}</FieldError>
+              </Field>
+
+              {form.kind === "REUSSITE" && (
+                <SwitchRow label="Projet final évalué" description="Ajoute « incluant un projet final évalué » sur le certificat."
+                  checked={form.includesProject} onChange={(v) => set("includesProject", v)} />
+              )}
+              <SwitchRow label="Avec honneurs et félicitations" description="Ajoute cette mention à la phrase d'introduction."
+                checked={form.honors} onChange={(v) => set("honors", v)} />
 
               <div className="rounded-xl bg-app-bg px-4 py-3 text-sm">
                 <div className="mb-1 flex items-center gap-2">
                   <span className="text-xs font-semibold uppercase tracking-[0.5px] text-ink-secondary">Texte imprimé</span>
                   <Pill variant="info">Aperçu</Pill>
                 </div>
-                <p className="text-ink">
-                  <strong>Décerné à {form.recipientName.trim() || "…"}</strong> — {printedSentence(form)}
-                </p>
+                <p className="text-xs font-semibold uppercase tracking-[1px] text-cta">Certificat {KIND_LABELS[form.kind].toLowerCase()}</p>
+                <p className="text-ink-secondary">{printedIntro(form)}</p>
+                <p className="font-heading text-lg font-extrabold text-navy">{form.recipientName.trim() || "…"}</p>
+                <p className="text-ink">{printedSentence(form)}</p>
               </div>
 
               <div className="flex justify-end gap-3">

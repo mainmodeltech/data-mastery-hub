@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 
 import {
-  emptyManualCertificate, isPrintable, longDate, parseSkills, printedSentence, toPayload, validateManualCertificate,
+  emptyManualCertificate, isPrintable, longDate, parseSkills, printedIntro, printedSentence, toPayload, validateManualCertificate,
   type ManualCertificateForm,
 } from "../../src/lib/manualCertificate.ts";
 
@@ -56,8 +56,8 @@ test("les longueurs maximales sont signalées avant l'envoi", () => {
 test("la charge utile est nettoyée et omet les champs vides", () => {
   const payload = toPayload(form({ recipientName: "  Fatou   Sow ", durationLabel: "  ", skills: "DAX\n", trainerName: "" }));
   assert.deepEqual(payload, {
-    recipientName: "Fatou Sow", formationTitle: "Power BI — Data Analyst", durationLabel: undefined, periodStart: undefined,
-    periodEnd: undefined, skills: ["DAX"], includesProject: false, trainerName: undefined, issuedOn: TODAY,
+    kind: "REUSSITE", recipientName: "Fatou Sow", formationTitle: "Power BI — Data Analyst", durationLabel: undefined, periodStart: undefined,
+    periodEnd: undefined, skills: ["DAX"], includesProject: false, honors: false, description: undefined, trainerName: undefined, issuedOn: TODAY,
   });
 });
 
@@ -73,4 +73,33 @@ test("la phrase imprimée reprend la construction du PDF", () => {
     printedSentence(form({ durationLabel: "6 semaines, 48 h", periodStart: "2027-01-05", periodEnd: "2027-02-12", includesProject: true })),
     "pour avoir suivi et validé la formation Power BI — Data Analyst (6 semaines, 48 h), du 5 janvier 2027 au 12 février 2027, incluant un projet final évalué.",
   );
+});
+
+test("la nature du certificat change la phrase automatique", () => {
+  assert.equal(printedSentence(form({ kind: "PARTICIPATION", durationLabel: "2 mois" })), "pour avoir participé à la formation Power BI — Data Analyst (2 mois).");
+  assert.equal(printedSentence(form({ kind: "COACHING" })), "pour avoir suivi le programme de coaching Power BI — Data Analyst.");
+  // Le projet final ne se mentionne que sur un certificat de réussite
+  assert.equal(printedSentence(form({ kind: "PARTICIPATION", includesProject: true })), "pour avoir participé à la formation Power BI — Data Analyst.");
+});
+
+test("un texte libre remplace la phrase automatique, la mention d'honneur change l'introduction", () => {
+  assert.equal(printedSentence(form({ description: "  pour son   assiduité. " })), "pour son assiduité.");
+  assert.equal(printedIntro({ honors: false }), "Ce certificat est décerné à");
+  assert.equal(printedIntro({ honors: true }), "Ce certificat est décerné avec honneurs et félicitations à");
+});
+
+test("le texte libre est limité à 400 caractères et à des caractères imprimables", () => {
+  assert.match(validateManualCertificate(form({ description: "x".repeat(401) }), TODAY).description ?? "", /trop long/);
+  assert.match(validateManualCertificate(form({ description: "pour Ŋdiaye" }), TODAY).description ?? "", /imprimer/);
+  assert.deepEqual(validateManualCertificate(form({ description: "pour son travail." }), TODAY), {});
+});
+
+test("la charge utile porte la nature, la mention et le texte libre ; le projet final seulement pour une réussite", () => {
+  const payload = toPayload(form({ kind: "PARTICIPATION", includesProject: true, honors: true, description: " pour  son travail " }));
+  assert.equal(payload.kind, "PARTICIPATION");
+  assert.equal(payload.includesProject, false);
+  assert.equal(payload.honors, true);
+  assert.equal(payload.description, "pour son travail");
+  assert.equal(toPayload(form()).description, undefined);
+  assert.equal(toPayload(form()).kind, "REUSSITE");
 });

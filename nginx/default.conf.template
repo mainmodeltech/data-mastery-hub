@@ -6,6 +6,14 @@ map $request_uri $referrer_policy {
     ~^/(paiement|connexion/lien|reinitialiser-mot-de-passe|admin/reset-password|newsletter|certificats)(/|\?|$) "no-referrer";
 }
 
+# Aperçu des liens de certificat. Les robots de partage (LinkedIn, WhatsApp, Facebook…) ne lancent pas
+# le JavaScript du site : ils reçoivent à la place une petite page de l'API qui porte le titre, la
+# description et l'image du certificat (balises Open Graph). Un visiteur ordinaire reçoit le site.
+map $http_user_agent $share_bot {
+    default 0;
+    ~*(linkedinbot|facebookexternalhit|facebot|twitterbot|slackbot|whatsapp|telegrambot|discordbot|skypeuripreview|pinterestbot) 1;
+}
+
 server {
     listen 80;
     server_name _;
@@ -35,6 +43,42 @@ server {
     # Scripts d'initialisation (Analytics, discussion) : non versionnés, donc jamais en cache longue durée
     location ~ ^/(gtag-init|tawk-init)\.js$ {
         add_header Cache-Control "no-cache";
+        include /etc/nginx/conf.d/snippets/security-headers.conf;
+    }
+
+    # ── Aperçu des certificats (voir la table $share_bot en haut du fichier) ──
+    # L'adresse de l'API est dans une variable : nginx la résout à la demande, donc le site démarre
+    # même si l'API est momentanément injoignable.
+    resolver 127.0.0.11 1.1.1.1 valid=30s ipv6=off;
+
+    # Image d'aperçu (doit venir avant la règle des images statiques, qu'elle recouvrirait)
+    location ~ "^/certificats/(?<cert_id>[A-Za-z0-9-]{1,64})/card\.png$" {
+        set $api_origin "${API_ORIGIN}";
+        proxy_pass $api_origin/api/v1/certificates/$cert_id/card.png;
+        proxy_ssl_server_name on;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_connect_timeout 5s;
+        proxy_read_timeout 15s;
+        include /etc/nginx/conf.d/snippets/security-headers.conf;
+    }
+
+    # Page du certificat : le site pour les humains, la page « Open Graph » de l'API pour les robots
+    location ~ "^/certificats/(?<cert_id>[A-Za-z0-9-]{1,64})/?$" {
+        if ($share_bot) {
+            rewrite ^ /_certificate-share/$cert_id last;
+        }
+        try_files $uri $uri/index.html $uri.html /index.html;
+        include /etc/nginx/conf.d/snippets/security-headers.conf;
+    }
+
+    location ~ "^/_certificate-share/(?<cert_id>[A-Za-z0-9-]{1,64})$" {
+        internal;
+        set $api_origin "${API_ORIGIN}";
+        proxy_pass $api_origin/api/v1/certificates/$cert_id/share;
+        proxy_ssl_server_name on;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_connect_timeout 5s;
+        proxy_read_timeout 15s;
         include /etc/nginx/conf.d/snippets/security-headers.conf;
     }
 
