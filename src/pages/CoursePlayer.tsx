@@ -13,11 +13,12 @@ import { lowQualityEmbedUrl, useMediaPrefs } from "@/hooks/useMediaPrefs";
 import { useOfflineVideo } from "@/hooks/useOfflineVideo";
 import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
 import {
-  ArrowLeft, ArrowRight, Check, Download, ListTree, Loader2, Lock, MessageCircle, Play, X,
+  ArrowLeft, ArrowRight, Check, ListTree, Loader2, Lock, MessageCircle, Play, X,
 } from "lucide-react";
 
 import { Button, Card } from "@/components/shared";
 import { DemoDataBanner, LearnerShell } from "@/components/learner/LearnerShell";
+import { ResourceLink } from "@/components/learner/ResourceLink";
 import { ProgrammePanel } from "@/components/learner/ProgrammePanel";
 import { LessonQuestions } from "@/components/learner/LessonQuestions";
 import { useLearnerCourse, useSetLessonProgress } from "@/hooks/useCourse";
@@ -45,14 +46,7 @@ function ResourceRow({ r, locked }: { r: LessonResource; locked: boolean }) {
       {locked ? (
         <Lock className="h-4 w-4 text-ink-secondary" aria-label="Verrouillé" />
       ) : r.url ? (
-        <a
-          href={r.url}
-          download
-          aria-label={`Télécharger ${r.name}`}
-          className="flex h-10 w-10 items-center justify-center rounded-[10px] border border-[#E7E0D4] text-navy"
-        >
-          <Download className="h-[18px] w-[18px]" />
-        </a>
+        <ResourceLink url={r.url} name={r.name} />
       ) : (
         <span className="rounded-pill bg-warning-bg px-2 py-0.5 text-[10px] font-bold uppercase text-warning">bientôt</span>
       )}
