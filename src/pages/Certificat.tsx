@@ -6,14 +6,16 @@
 import { Link, useParams } from "react-router-dom";
 import { format, parseISO } from "date-fns";
 import { fr } from "date-fns/locale";
-import { AlertCircle, BadgeCheck, Download, Loader2, ShieldAlert } from "lucide-react";
+import { AlertCircle, BadgeCheck, Copy, Download, Linkedin, Loader2, ShieldAlert } from "lucide-react";
 
 import { SeoHead } from "@/components/SeoHead";
 import { Logo } from "@/components/shared/Logo";
-import { Button, Card, Pill } from "@/components/shared";
+import { Button, Pill } from "@/components/shared";
+import { CertificateSeal, CertificateWaves } from "@/components/certificate/CertificateArt";
 import { useDownloadCertificatePdf, useVerifyCertificate } from "@/hooks/useCertificates";
 import { useToast } from "@/hooks/use-toast";
 import { saveBlob } from "@/lib/download";
+import { certificateIntro, certificateSentenceParts, certificateSubtitle, linkedInShareUrl, kindOf } from "@/lib/certificateText";
 import { ApiError } from "@/services/httpClient";
 
 const date = (iso: string | null | undefined) => (iso ? format(new Date(iso), "d MMMM yyyy", { locale: fr }) : "—");
@@ -25,7 +27,7 @@ function Frame({ children }: { children: React.ReactNode }) {
     <div className="flex min-h-screen flex-col items-center gap-8 bg-site-bg px-4 py-10">
       <SeoHead title="Vérification d'un certificat" description="Vérifiez l'authenticité d'un certificat Model Technologie." path="/certificats" noIndex />
       <Link to="/" aria-label="Model Technologie — accueil"><Logo className="h-14" /></Link>
-      <div className="w-full max-w-xl">{children}</div>
+      <div className="w-full max-w-3xl">{children}</div>
     </div>
   );
 }
@@ -60,6 +62,8 @@ export default function Certificat() {
   }
 
   const revoked = c.status === "REVOKED";
+  const kind = kindOf(c.kind);
+  const pageUrl = typeof window === "undefined" ? "" : window.location.href;
 
   const download = async () => {
     try {
@@ -73,77 +77,91 @@ export default function Certificat() {
     }
   };
 
+  const copyLink = async () => {
+    try {
+      await navigator.clipboard.writeText(pageUrl);
+      toast({ title: "Lien du certificat copié" });
+    } catch {
+      toast({ title: "Copie impossible", description: pageUrl, variant: "destructive" });
+    }
+  };
+
   return (
     <Frame>
-      <Card radius="callout" className="flex flex-col gap-6 border border-[#E7E0D4] p-6 sm:p-8">
-        <div className="flex flex-col items-start gap-3">
+      <article
+        aria-label={`Certificat ${certificateSubtitle(kind).toLowerCase()} de ${c.recipientName}`}
+        className="relative overflow-hidden rounded-callout border border-[#E7E0D4] bg-[#FAF7F2] shadow-sm"
+      >
+        <CertificateWaves position="top" muted={revoked} />
+        <CertificateWaves position="bottom" muted={revoked} />
+        <CertificateSeal muted={revoked} className="absolute right-4 top-3 w-14 sm:right-10 sm:top-5 sm:w-24" />
+
+        <div className="relative flex flex-col items-center gap-5 px-6 pb-28 pt-24 text-center sm:px-14 sm:pb-32 sm:pt-28">
           {revoked ? (
             <Pill variant="error"><ShieldAlert className="h-4 w-4" />Certificat révoqué</Pill>
           ) : (
             <Pill variant="success"><BadgeCheck className="h-4 w-4" />Certificat authentique</Pill>
           )}
-          <h1 className="font-heading text-[1.875rem] font-extrabold leading-tight tracking-[-0.5px] text-navy">{c.recipientName}</h1>
-          <p className="text-ink-secondary">
-            {revoked ? "n'est plus titulaire de ce certificat" : "a validé la formation"}{" "}
-            <strong className="text-ink">{c.formationTitle}</strong>
-            {c.durationLabel ? ` (${c.durationLabel})` : ""}.
+
+          <div className="flex flex-col items-center gap-1">
+            <p className="font-heading text-4xl font-extrabold tracking-[0.12em] text-navy sm:text-5xl">CERTIFICAT</p>
+            <p className="font-sans text-xs font-bold uppercase tracking-[0.35em] text-cta sm:text-sm">{certificateSubtitle(kind)}</p>
+          </div>
+
+          <p className="text-sm text-ink-secondary">{revoked ? "Certificat précédemment décerné à" : certificateIntro(c.honors)}</p>
+          <h1 className="break-words font-heading text-3xl font-extrabold leading-tight tracking-[-0.5px] text-navy sm:text-5xl">{c.recipientName}</h1>
+          <span aria-hidden="true" className="h-0.5 w-16 rounded bg-cta" />
+
+          <p className="max-w-xl text-base leading-relaxed text-ink">
+            {certificateSentenceParts(c).map((part, i) => (part.strong ? <strong key={i}>{part.text}</strong> : <span key={i}>{part.text}</span>))}
           </p>
-        </div>
 
-        {revoked && (
-          <div role="alert" className="rounded-card bg-error-bg px-4 py-3 text-sm text-error">
-            Ce certificat a été révoqué{c.revokedAt ? ` le ${date(c.revokedAt)}` : ""} et n'est plus valable.
-          </div>
-        )}
-
-        <dl className="grid gap-4 text-sm sm:grid-cols-2">
-          <div className="flex flex-col gap-0.5">
-            <dt className="text-ink-secondary">Délivré le</dt>
-            <dd className="font-semibold text-ink">{date(c.issuedAt)}</dd>
-          </div>
-          {c.periodStart && c.periodEnd && (
-            <div className="flex flex-col gap-0.5">
-              <dt className="text-ink-secondary">Période de formation</dt>
-              <dd className="font-semibold text-ink">du {plainDate(c.periodStart)} au {plainDate(c.periodEnd)}</dd>
+          {revoked && (
+            <div role="alert" className="rounded-card bg-error-bg px-4 py-3 text-sm text-error">
+              Ce certificat a été révoqué{c.revokedAt ? ` le ${date(c.revokedAt)}` : ""} et n'est plus valable.
             </div>
           )}
-          <div className="flex flex-col gap-0.5">
-            <dt className="text-ink-secondary">Organisme</dt>
-            <dd className="font-semibold text-ink">{c.issuer}</dd>
-          </div>
-          <div className="flex flex-col gap-0.5">
-            <dt className="text-ink-secondary">Numéro</dt>
-            <dd className="break-all font-semibold text-ink">{c.publicId}</dd>
-          </div>
-          <div className="flex flex-col gap-0.5">
-            <dt className="text-ink-secondary">Projet final</dt>
-            <dd className="font-semibold text-ink">{c.includesProject ? "Validé" : "Non requis"}</dd>
-          </div>
-          {c.signatoryName && (
-            <div className="flex flex-col gap-0.5 sm:col-span-2">
-              <dt className="text-ink-secondary">Signataire</dt>
-              <dd className="font-semibold text-ink">
-                {c.signatoryName}{c.signatoryTitle ? `, ${c.signatoryTitle}` : ""}
-              </dd>
-            </div>
-          )}
-        </dl>
 
-        {c.skills.length > 0 && (
-          <div className="flex flex-col gap-2">
-            <h2 className="font-heading text-lg font-bold text-navy">Compétences attestées</h2>
-            <ul className="flex flex-wrap gap-2">
+          {c.skills.length > 0 && (
+            <ul aria-label="Compétences attestées" className="flex max-w-xl flex-wrap justify-center gap-2">
               {c.skills.map((s) => <li key={s}><Pill variant="info">{s}</Pill></li>)}
             </ul>
-          </div>
-        )}
+          )}
 
-        {!revoked && (
-          <Button type="button" variant="navy" shape="rounded" className="w-fit" disabled={pdf.isPending} onClick={() => void download()}>
+          <dl className="mt-2 grid w-full max-w-xl gap-x-8 gap-y-3 border-t border-[#E7E0D4] pt-5 text-left text-sm sm:grid-cols-2">
+            <div className="flex flex-col gap-0.5">
+              <dt className="text-ink-secondary">Délivré le</dt>
+              <dd className="font-semibold text-ink">{date(c.issuedAt)}</dd>
+            </div>
+            <div className="flex flex-col gap-0.5">
+              <dt className="text-ink-secondary">Numéro</dt>
+              <dd className="break-all font-semibold text-ink">{c.publicId}</dd>
+            </div>
+            <div className="flex flex-col gap-0.5">
+              <dt className="text-ink-secondary">Organisme</dt>
+              <dd className="font-semibold text-ink">{c.issuer}</dd>
+            </div>
+            {c.signatoryName && (
+              <div className="flex flex-col gap-0.5">
+                <dt className="text-ink-secondary">Signataire</dt>
+                <dd className="font-semibold text-ink">{c.signatoryName}{c.signatoryTitle ? `, ${c.signatoryTitle}` : ""}</dd>
+              </div>
+            )}
+          </dl>
+        </div>
+      </article>
+
+      {!revoked && (
+        <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+          <Button type="button" variant="navy" shape="rounded" disabled={pdf.isPending} onClick={() => void download()}>
             {pdf.isPending ? <Loader2 className="animate-spin" /> : <><Download />Télécharger le PDF</>}
           </Button>
-        )}
-      </Card>
+          <Button asChild variant="outline" shape="rounded">
+            <a href={linkedInShareUrl(pageUrl)} target="_blank" rel="noopener noreferrer"><Linkedin />Partager sur LinkedIn</a>
+          </Button>
+          <Button type="button" variant="outline" shape="rounded" onClick={() => void copyLink()}><Copy />Copier le lien</Button>
+        </div>
+      )}
     </Frame>
   );
 }

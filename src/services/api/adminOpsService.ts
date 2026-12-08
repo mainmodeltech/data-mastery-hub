@@ -93,6 +93,7 @@ export interface AdminCertificate {
   sessionName: string | null;
   /** Saisi à la main, sans compte apprenant : aucun e-mail possible, on partage le lien de vérification. */
   manual: boolean;
+  kind: "REUSSITE" | "PARTICIPATION" | "COACHING";
   periodStart: string | null;
   periodEnd: string | null;
   /** Lien « Ajouter à mon profil LinkedIn » (certificats valides). */
