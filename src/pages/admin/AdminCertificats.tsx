@@ -2,23 +2,27 @@
  * AdminCertificats.tsx — certificats : « à valider » (prêts, invisibles de l'apprenant), délivrés, révoqués.
  * Un apprenant qui remplit les conditions obtient un certificat « à valider » : l'équipe le relit (aperçu PDF),
  * puis le valide (il devient visible et est envoyé par e-mail) ou le refuse (motif). Rien ne part automatiquement.
+ * Un certificat saisi à la main s'envoie à l'adresse notée à la saisie (ou ajoutée ensuite) : « Envoyer » la première fois, « Renvoyer » ensuite.
  */
 import { useMemo, useState } from "react";
 import { format, parseISO } from "date-fns";
 import { fr } from "date-fns/locale";
-import { CheckCheck, Copy, ExternalLink, Eye, Linkedin, Loader2, Mail, Plus } from "lucide-react";
+import { CheckCheck, Copy, ExternalLink, Eye, Linkedin, Loader2, Mail, MailPlus, Pencil, Plus, Send } from "lucide-react";
 
 import { AdminLayout } from "@/components/admin/AdminLayout";
 import { ConfirmDialog, EmptyState, ErrorNotice, errorMessage, Pager, ReasonDialog } from "@/components/admin/AdminKit";
+import { CertificateEmailDialog } from "@/components/admin/CertificateEmailDialog";
 import { ManualCertificateDialog } from "@/components/admin/ManualCertificateDialog";
 import { Button, Pill } from "@/components/shared";
 import { useAdminActions } from "@/hooks/useAdminStats";
 import {
-  useAdminCertificates, useResendCertificate, useRevokeCertificate, useValidateCertificate, useValidateCertificates,
+  useAdminCertificates, useResendCertificate, useRevokeCertificate, useSendCertificatePreviewEmail, useValidateCertificate,
+  useValidateCertificates,
 } from "@/hooks/useAdminOps";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
 import { saveBlob } from "@/lib/download";
+import { canEditAddress, mailAction, recipientOf } from "@/lib/certificateMail";
 import { certificateService } from "@/services/api/certificateService";
 import { certificateAdminService, type AdminCertificate } from "@/services/api/adminOpsService";
 
@@ -46,6 +50,7 @@ export default function AdminCertificats() {
   const { data, isLoading, isError } = useAdminCertificates(page, status || undefined);
   const revoke = useRevokeCertificate();
   const resend = useResendCertificate();
+  const previewMail = useSendCertificatePreviewEmail();
   const validate = useValidateCertificate();
   const validateMany = useValidateCertificates();
   const [revoking, setRevoking] = useState<AdminCertificate | null>(null);
@@ -54,6 +59,9 @@ export default function AdminCertificats() {
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [busy, setBusy] = useState<string | null>(null);
   const [issuingManually, setIssuingManually] = useState(false);
+  const [editingAddress, setEditingAddress] = useState<AdminCertificate | null>(null);
+  /** Envoi déjà fait une fois : on demande confirmation avant de réécrire à la même personne. */
+  const [confirmingMail, setConfirmingMail] = useState<AdminCertificate | null>(null);
 
   const certificates = useMemo(() => data?.items ?? [], [data]);
   const pendingOnPage = certificates.filter((c) => c.status === "PENDING");
@@ -100,15 +108,61 @@ export default function AdminCertificats() {
   };
 
   const sendAgain = async (c: AdminCertificate) => {
+    const action = mailAction(c);
+    const first = action.kind === "send" && action.label === "Envoyer";
     setBusy(`mail-${c.publicId}`);
     try {
       await resend.mutateAsync(c.publicId);
-      toast({ title: "E-mail renvoyé", description: c.learnerEmail ? `Certificat renvoyé à ${c.learnerEmail}.` : undefined });
+      const to = recipientOf(c);
+      toast({ title: first ? "E-mail envoyé" : "E-mail renvoyé", description: to ? `Certificat ${first ? "envoyé" : "renvoyé"} à ${to}.` : undefined });
     } catch (err) {
       toast({ title: "Envoi impossible", description: errorMessage(err), variant: "destructive" });
     } finally {
       setBusy(null);
     }
+  };
+
+  /** Un exemplaire du message arrive dans la boîte de la personne connectée, marqué « Aperçu » et non enregistré comme envoi. */
+  const sendPreviewToMe = async (c: AdminCertificate) => {
+    setBusy(`prevmail-${c.publicId}`);
+    try {
+      await previewMail.mutateAsync(c.publicId);
+      toast({ title: "Aperçu envoyé", description: "Regardez votre boîte de réception : le message est identique à celui du destinataire." });
+    } catch (err) {
+      toast({ title: "Aperçu impossible", description: errorMessage(err), variant: "destructive" });
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  /** Boutons d'e-mail d'un certificat délivré : envoyer/renvoyer, ajouter ou corriger l'adresse, s'envoyer un aperçu. */
+  const renderMailButtons = (c: AdminCertificate) => {
+    const action = mailAction(c);
+    const sending = busy === `mail-${c.publicId}`;
+    return (
+      <>
+        {action.kind === "send" && (
+          <Button type="button" variant="outline" shape="rounded" size="sm" disabled={sending} title={`À ${action.to}`}
+            onClick={() => (action.confirm ? setConfirmingMail(c) : void sendAgain(c))}>
+            {sending ? <Loader2 className="animate-spin" /> : action.label === "Envoyer" ? <Send /> : <Mail />} {action.label}
+          </Button>
+        )}
+        {action.kind === "add-address" && canIssueManually && (
+          <Button type="button" variant="outline" shape="rounded" size="sm" onClick={() => setEditingAddress(c)}><MailPlus /> Ajouter l'e-mail</Button>
+        )}
+        {action.kind === "send" && canEditAddress(c) && canIssueManually && (
+          <Button type="button" variant="outline" shape="rounded" size="sm" aria-label={`Corriger l'adresse e-mail de ${c.learnerName}`} onClick={() => setEditingAddress(c)}>
+            <Pencil /> Adresse
+          </Button>
+        )}
+        {action.kind === "send" && (
+          <Button type="button" variant="outline" shape="rounded" size="sm" disabled={busy === `prevmail-${c.publicId}`}
+            title="Reçoit le même message dans votre boîte, sans rien envoyer au destinataire" onClick={() => void sendPreviewToMe(c)}>
+            {busy === `prevmail-${c.publicId}` ? <Loader2 className="animate-spin" /> : <Eye />} M'envoyer un aperçu
+          </Button>
+        )}
+      </>
+    );
   };
 
   return (
@@ -191,7 +245,12 @@ export default function AdminCertificats() {
                       <td className="px-4 py-3">
                         <div className="font-medium text-ink">{c.learnerName}</div>
                         {c.manual
-                          ? <div className="mt-0.5"><Pill variant="info">Saisi à la main</Pill></div>
+                          ? (
+                            <div className="mt-0.5 flex flex-col items-start gap-0.5">
+                              <Pill variant="info">Saisi à la main</Pill>
+                              <span className="break-all text-xs text-ink-secondary">{c.recipientEmail ?? "Pas d'adresse e-mail"}</span>
+                            </div>
+                          )
                           : <div className="text-xs text-ink-secondary">{c.learnerEmail}</div>}
                       </td>
                       <td className="px-4 py-3">
@@ -202,6 +261,7 @@ export default function AdminCertificats() {
                       <td className="px-4 py-3 text-ink-secondary">
                         {pending ? <>Éligible le {day(c.eligibleAt ?? c.issuedAt)}</> : <>Délivré le {day(c.issuedAt)}</>}
                         {c.forced && <div className="text-xs text-warning" title={c.forceReason ?? undefined}>Par dérogation</div>}
+                        {!pending && c.status === "VALID" && c.lastEmailedAt && <div className="text-xs">Envoyé le {day(c.lastEmailedAt)}</div>}
                       </td>
                       <td className="px-4 py-3">
                         {c.status === "REVOKED"
@@ -238,11 +298,7 @@ export default function AdminCertificats() {
                                   )}
                                   {canManage && (
                                     <>
-                                      {!c.manual && (
-                                        <Button type="button" variant="outline" shape="rounded" size="sm" disabled={busy === `mail-${c.publicId}`} onClick={() => void sendAgain(c)}>
-                                          {busy === `mail-${c.publicId}` ? <Loader2 className="animate-spin" /> : <Mail />} Renvoyer
-                                        </Button>
-                                      )}
+                                      {renderMailButtons(c)}
                                       <Button type="button" variant="outline" shape="rounded" size="sm" className="border-transparent text-error" onClick={() => setRevoking(c)}>Révoquer</Button>
                                     </>
                                   )}
@@ -270,6 +326,17 @@ export default function AdminCertificats() {
           onIssued={() => { setStatus("VALID"); setPage(0); setSelected(new Set()); }}
         />
       )}
+      {editingAddress && <CertificateEmailDialog certificate={editingAddress} onClose={() => setEditingAddress(null)} />}
+      <ConfirmDialog
+        open={!!confirmingMail}
+        onOpenChange={(o) => !o && setConfirmingMail(null)}
+        title={`Renvoyer le certificat à ${confirmingMail ? recipientOf(confirmingMail) ?? "" : ""} ?`}
+        description={confirmingMail?.lastEmailedAt
+          ? `Il lui a déjà été envoyé le ${day(confirmingMail.lastEmailedAt)}. Renvoyer écrit une seconde fois à la même personne.`
+          : "Il lui a déjà été envoyé."}
+        confirmLabel="Renvoyer"
+        onConfirm={async () => { if (confirmingMail) await sendAgain(confirmingMail); }}
+      />
       <ConfirmDialog
         open={!!confirming}
         onOpenChange={(o) => !o && setConfirming(null)}

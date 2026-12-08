@@ -91,8 +91,12 @@ export interface AdminCertificate {
   formationTitle: string;
   sessionId: string | null;
   sessionName: string | null;
-  /** Saisi à la main, sans compte apprenant : aucun e-mail possible, on partage le lien de vérification. */
+  /** Saisi à la main, sans compte apprenant : l'e-mail part vers `recipientEmail` s'il est renseigné, sinon on partage le lien. */
   manual: boolean;
+  /** Adresse notée pour un certificat saisi à la main (jamais exposée publiquement). */
+  recipientEmail?: string | null;
+  /** Dernier envoi par e-mail (conservé ici : le journal d'e-mails est purgé). */
+  lastEmailedAt?: string | null;
   kind: "REUSSITE" | "PARTICIPATION" | "COACHING";
   periodStart: string | null;
   periodEnd: string | null;
@@ -119,7 +123,7 @@ export const certificateAdminService = {
   issue: async (sessionId: string, learnerId: string, options: { force?: boolean; reason?: string } = {}): Promise<AdminCertificate> =>
     (await httpClient.post<ApiResponse<AdminCertificate>>(`/admin/sessions/${sessionId}/learners/${learnerId}/certificate`, options)).data,
 
-  /** Délivre un certificat saisi à la main (personne absente de la base) : valide aussitôt, aucun e-mail. Droit de dérogation requis. */
+  /** Délivre un certificat saisi à la main (personne absente de la base) : valide aussitôt ; envoyé par e-mail si une adresse est donnée. Droit de dérogation requis. */
   issueManual: async (payload: ManualCertificatePayload): Promise<AdminCertificate> =>
     (await httpClient.post<ApiResponse<AdminCertificate>>("/admin/certificates/manual", payload)).data,
 
@@ -128,6 +132,15 @@ export const certificateAdminService = {
 
   resend: async (publicId: string): Promise<void> => {
     await httpClient.post<ApiResponse<null>>(`/admin/certificates/${encodeURIComponent(publicId)}/resend`);
+  },
+
+  /** Ajoute ou corrige l'adresse d'un certificat saisi à la main ; `send` l'envoie aussitôt. Droit de dérogation requis. */
+  setEmail: async (publicId: string, email: string, send: boolean): Promise<AdminCertificate> =>
+    (await httpClient.put<ApiResponse<AdminCertificate>>(`/admin/certificates/${encodeURIComponent(publicId)}/email`, { email, send })).data,
+
+  /** Envoie à la personne connectée un exemplaire du message (sans rien enregistrer comme envoyé). */
+  previewEmail: async (publicId: string): Promise<void> => {
+    await httpClient.post<ApiResponse<null>>(`/admin/certificates/${encodeURIComponent(publicId)}/preview-email`);
   },
 
   /** Valide un certificat « à valider » : il devient visible pour l'apprenant et lui est envoyé par e-mail. */

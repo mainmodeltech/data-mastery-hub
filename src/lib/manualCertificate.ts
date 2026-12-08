@@ -32,6 +32,10 @@ export interface ManualCertificateForm {
   description: string;
   trainerName: string;
   issuedOn: string;
+  /** Adresse du destinataire (facultative) : permet d'envoyer le certificat par e-mail. Jamais affichée publiquement. */
+  email: string;
+  /** « Envoyer maintenant » : n'a d'effet que si une adresse est saisie ; coché par défaut. */
+  sendNow: boolean;
 }
 
 export interface ManualCertificatePayload {
@@ -47,14 +51,24 @@ export interface ManualCertificatePayload {
   description?: string;
   trainerName?: string;
   issuedOn?: string;
+  email?: string;
+  /** Présent seulement avec une adresse ; absent = le serveur envoie dès qu'une adresse est donnée. */
+  sendEmail?: boolean;
 }
 
 export const MAX_SKILLS = 6;
+export const MAX_EMAIL = 255;
 
 export const emptyManualCertificate = (today: string): ManualCertificateForm => ({
   kind: "REUSSITE", recipientName: "", formationTitle: "", durationLabel: "", periodStart: "", periodEnd: "", skills: "",
-  includesProject: false, honors: false, description: "", trainerName: "", issuedOn: today,
+  includesProject: false, honors: false, description: "", trainerName: "", issuedOn: today, email: "", sendNow: true,
 });
+
+/** Adresse nettoyée comme le fait le serveur : espaces retirés, minuscules. */
+export const normalizeEmail = (value: string): string => value.trim().toLowerCase();
+
+/** Contrôle volontairement simple (le serveur fait foi) : un @, rien d'autre que du texte sans espace, un point dans le domaine. */
+export const isValidEmail = (value: string): boolean => /^[^\s@]+@[^\s@.]+(\.[^\s@.]+)+$/.test(normalizeEmail(value));
 
 /** Espaces superflus supprimés ; le serveur fait de même, le certificat imprime donc exactement ce qui est affiché ici. */
 export const clean = (value: string): string => value.replace(/\s+/g, " ").trim();
@@ -119,12 +133,19 @@ export function validateManualCertificate(form: ManualCertificateForm, today: st
     errors.periodEnd = "La fin ne peut pas précéder le début.";
   }
   if (form.issuedOn && form.issuedOn > today) errors.issuedOn = "La date de délivrance ne peut pas être dans le futur.";
+
+  const email = normalizeEmail(form.email);
+  if (email) {
+    if (email.length > MAX_EMAIL) errors.email = `L'adresse e-mail est trop longue (${MAX_EMAIL} caractères au plus).`;
+    else if (!isValidEmail(email)) errors.email = "Cette adresse e-mail n'est pas valide (exemple : prenom.nom@exemple.com).";
+  }
   return errors;
 }
 
 /** Ce qui part au serveur : textes nettoyés, champs vides omis. */
 export function toPayload(form: ManualCertificateForm): ManualCertificatePayload {
   const optional = (value: string) => clean(value) || undefined;
+  const email = normalizeEmail(form.email) || undefined;
   return {
     kind: form.kind,
     recipientName: clean(form.recipientName),
@@ -139,6 +160,9 @@ export function toPayload(form: ManualCertificateForm): ManualCertificatePayload
     description: optional(form.description),
     trainerName: optional(form.trainerName),
     issuedOn: form.issuedOn || undefined,
+    email,
+    // Sans adresse, la case « envoyer » n'a pas de sens : on ne l'envoie pas (le serveur la refuserait)
+    sendEmail: email ? form.sendNow : undefined,
   };
 }
 

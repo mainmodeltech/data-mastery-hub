@@ -58,7 +58,30 @@ test("la charge utile est nettoyée et omet les champs vides", () => {
   assert.deepEqual(payload, {
     kind: "REUSSITE", recipientName: "Fatou Sow", formationTitle: "Power BI — Data Analyst", durationLabel: undefined, periodStart: undefined,
     periodEnd: undefined, skills: ["DAX"], includesProject: false, honors: false, description: undefined, trainerName: undefined, issuedOn: TODAY,
+    email: undefined, sendEmail: undefined,
   });
+});
+
+test("l'adresse e-mail est facultative ; si elle est saisie, elle doit être valide", () => {
+  assert.deepEqual(validateManualCertificate(form({ email: "" }), TODAY), {});
+  assert.deepEqual(validateManualCertificate(form({ email: "  Francelin@Example.COM " }), TODAY), {});
+  for (const bad of ["francelin", "francelin@", "@example.com", "a b@example.com", "a@example", "a@@example.com", "a@example..com"]) {
+    assert.match(validateManualCertificate(form({ email: bad }), TODAY).email ?? "", /pas valide/, bad);
+  }
+  assert.match(validateManualCertificate(form({ email: `${"x".repeat(250)}@example.com` }), TODAY).email ?? "", /trop longue/);
+});
+
+test("avec une adresse, la charge utile la normalise et demande l'envoi (case cochée par défaut)", () => {
+  const payload = toPayload(form({ email: "  Francelin@Example.COM " }));
+  assert.equal(payload.email, "francelin@example.com");
+  assert.equal(payload.sendEmail, true);
+  assert.equal(toPayload(form({ email: "a@b.fr", sendNow: false })).sendEmail, false);
+});
+
+test("sans adresse, aucune demande d'envoi n'est transmise, même si la case est cochée", () => {
+  const payload = toPayload(form({ email: "   ", sendNow: true }));
+  assert.equal(payload.email, undefined);
+  assert.equal(payload.sendEmail, undefined);
 });
 
 test("une date s'écrit en toutes lettres sans décalage de fuseau", () => {
