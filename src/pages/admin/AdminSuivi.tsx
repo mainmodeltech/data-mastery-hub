@@ -2,7 +2,7 @@
  * AdminSuivi.tsx — suivi des apprenants sur toutes les cohortes (S3).
  * Route : /admin/suivi  (onglet et semaine dans l'adresse : ?onglet=rapport&semaine=2026-11-30)
  *
- * Deux onglets : « Cohortes » (où en est chaque cohorte en cours, qui relancer) et « Rapport hebdomadaire »
+ * Trois onglets : « Cohortes » (où en est chaque cohorte en cours, qui relancer), « Quiz » (résultats par quiz, toutes cohortes) et « Rapport hebdomadaire »
  * (l'activité de la semaine, exportable en PDF ou en CSV ; le même rapport peut être envoyé chaque lundi par e-mail à la
  * direction et à la pédagogie : réglage côté serveur). Réservé au personnel de session (formateur : ses cohortes ; pas d'accès partenaire).
  */
@@ -10,12 +10,14 @@ import { useSearchParams } from "react-router-dom";
 
 import { AdminLayout } from "@/components/admin/AdminLayout";
 import { CohortsOverview } from "@/components/admin/suivi/CohortsOverview";
+import { QuizOverview } from "@/components/admin/suivi/QuizOverview";
 import { WeeklyReport } from "@/components/admin/suivi/WeeklyReport";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { mondayOf } from "@/lib/trackingReport";
 
 const TABS = [
   { value: "cohortes", label: "Cohortes" },
+  { value: "quiz", label: "Quiz" },
   { value: "rapport", label: "Rapport hebdomadaire" },
 ] as const;
 
@@ -68,6 +70,7 @@ export default function AdminSuivi() {
             onIncludeEndedChange={(v) => update((next) => { if (v) next.set("terminees", "1"); else next.delete("terminees"); })}
           />
         </TabsContent>
+        <TabsContent value="quiz" className="mt-0"><QuizOverview /></TabsContent>
         <TabsContent value="rapport" className="mt-0">
           <WeeklyReport from={week} onFromChange={(from) => update((next) => next.set("semaine", from))} />
         </TabsContent>

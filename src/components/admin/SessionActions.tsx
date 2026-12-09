@@ -12,6 +12,7 @@ import { ErrorNotice, errorMessage, Field, inputClass } from "@/components/admin
 import { Button, Card, Pill } from "@/components/shared";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { QuestionItem } from "@/components/admin/QuestionItem";
+import { QuizAnswersDialog } from "@/components/admin/suivi/QuizAnswersDialog";
 import { useIssueCertificate } from "@/hooks/useAdminOps";
 import { QUIZ_STATUS_LABELS, attemptsLabel, type QuizSummary } from "@/types/evaluation.type";
 import {
@@ -117,11 +118,22 @@ export function LearnerQuizzesDialog({ sessionId, learner, onClose }: { sessionI
   const { data: quizzes = [], isLoading, isError } = useLearnerQuizzes(sessionId, learner.learnerId);
   const grant = useGrantAttempts(sessionId, learner.learnerId);
   const [granting, setGranting] = useState<string | null>(null);
+  const [viewing, setViewing] = useState<QuizSummary | null>(null);
   const [error, setError] = useState("");
 
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="max-h-[90vh] max-w-xl overflow-y-auto rounded-callout">
+        {viewing && (
+          <QuizAnswersDialog
+            sessionId={sessionId}
+            learnerId={learner.learnerId}
+            quizId={viewing.lessonId ?? viewing.id}
+            learnerName={learner.name}
+            quizTitle={viewing.title}
+            onClose={() => setViewing(null)}
+          />
+        )}
         <DialogHeader>
           <DialogTitle className="font-heading text-xl font-bold text-navy">Quiz de {learner.name}</DialogTitle>
           <DialogDescription className="text-ink-secondary">
@@ -144,11 +156,18 @@ export function LearnerQuizzesDialog({ sessionId, learner, onClose }: { sessionI
                 {(q.extraAttempts ?? 0) > 0 && <> · dont {q.extraAttempts} accordée{(q.extraAttempts ?? 0) > 1 ? "s" : ""}</>}
                 {q.bestScore != null && <> · meilleur score {q.bestScore} % (seuil {q.passThreshold} %)</>}
               </p>
-              {q.maxAttempts != null && q.status !== "PASSED" && granting !== q.id && (
-                <Button type="button" variant="outline" shape="rounded" size="sm" className="mt-3" onClick={() => { setError(""); setGranting(q.id); }}>
-                  Accorder des tentatives
-                </Button>
-              )}
+              <div className="mt-3 flex flex-wrap gap-2">
+                {q.attemptsUsed > 0 && (
+                  <Button type="button" variant="outline" shape="rounded" size="sm" onClick={() => setViewing(q)}>
+                    Voir les réponses
+                  </Button>
+                )}
+                {q.maxAttempts != null && q.status !== "PASSED" && granting !== q.id && (
+                  <Button type="button" variant="outline" shape="rounded" size="sm" onClick={() => { setError(""); setGranting(q.id); }}>
+                    Accorder des tentatives
+                  </Button>
+                )}
+              </div>
               {granting === q.id && (
                 <GrantForm
                   quiz={q}
