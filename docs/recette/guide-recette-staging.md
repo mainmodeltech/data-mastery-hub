@@ -492,6 +492,24 @@ Faire d'abord la mise en ligne décrite dans `docs/product/catalogue-2027-mise-e
 | P173 | Se connecter avec un profil **Admissions**, **Finance** ou **Formateur** | Pas de bouton *Délivrer un certificat* ; l'appel direct à l'API est refusé (403) | ☐ |
 | P174 | *Journal d'audit* | Une ligne « Certificat délivré », marquée **dérogation**, avec « saisie manuelle, sans compte apprenant » et la période | ☐ |
 
+### Modifier un certificat déjà délivré
+
+Pour corriger une erreur (nom mal orthographié, mauvaise période, mauvais type…) sans révoquer ni recréer le certificat : le numéro et le lien de vérification restent ceux déjà partagés, le PDF et la page publique affichent la correction. Profil **Pédagogie** ou **Direction** (droit de dérogation).
+
+| # | Étapes | Résultat attendu | OK / KO |
+|---|---|---|:-:|
+| P175 | *Certificats* → onglet **Délivrés**, sur un certificat saisi à la main avec un nom volontairement faux, **Modifier** | Fenêtre « Modifier le certificat de … » : tous les champs sont préremplis ; le bouton *Enregistrer la correction* reste éteint (« Aucune modification pour l'instant ») | ☐ |
+| P176 | Corriger le nom, vérifier le **texte imprimé** en bas, enregistrer | Message « Certificat corrigé » ; la ligne affiche le nouveau nom ; le **numéro est inchangé** | ☐ |
+| P177 | Ouvrir le **lien de vérification déjà copié**, puis *Télécharger le PDF* | La page et le PDF affichent le nom corrigé, avec le même numéro et le même QR code | ☐ |
+| P178 | Corriger aussi le type (ex. De participation), la période, ajouter « avec honneurs » | Le texte imprimé suit en direct ; après enregistrement, la page publique et le PDF reprennent le titre et la phrase du nouveau type | ☐ |
+| P179 | Modifier le certificat d'un apprenant **avec compte** (corriger l'orthographe de son nom) | Enregistré ; le certificat reste rattaché à son espace apprenant et le PDF de son espace affiche la correction | ☐ |
+| P180 | Modifier un certificat **déjà envoyé par e-mail** | La fenêtre propose « Renvoyer le certificat corrigé à (adresse) », coché ; sans renvoi, la personne garde l'ancien PDF et un message l'explique | ☐ |
+| P181 | Depuis l'onglet **À valider**, cliquer **Modifier** sur un certificat prêt | La correction est possible avant la validation ; le PDF d'aperçu la reprend | ☐ |
+| P182 | Rendre le nom identique à celui d'un autre certificat valide (même formation, même période), ou saisir un nom avec un caractère non latin | Refus avec un message clair ; le certificat n'est pas modifié | ☐ |
+| P183 | Ouvrir l'onglet **Refusés / révoqués** | Pas de bouton *Modifier* sur un certificat révoqué (et l'appel direct à l'API est refusé, 409) | ☐ |
+| P184 | Se connecter avec un profil **Admissions**, **Finance** ou **Formateur** | Pas de bouton *Modifier* ; l'appel direct à l'API est refusé (403) | ☐ |
+| P185 | *Journal d'audit* | Une ligne « Certificat corrigé » indiquant ce qui a changé (nom, période…) et qui l'a fait | ☐ |
+
 ### Session : déconnexion après 15 minutes d'inactivité
 
 Pour le personnel **et** les apprenants. Jeton d'accès de 5 minutes, session renouvelée tant que la personne est active, fermée après 15 minutes sans action.

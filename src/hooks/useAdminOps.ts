@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
-import type { ManualCertificatePayload } from "@/lib/manualCertificate";
+import type { CertificateUpdatePayload, ManualCertificatePayload } from "@/lib/manualCertificate";
 import {
   certificateAdminService,
   emailLogAdminService,
@@ -80,6 +80,18 @@ export function useIssueManualCertificate() {
   return useMutation({
     mutationFn: (payload: ManualCertificatePayload) => certificateAdminService.issueManual(payload),
     onSuccess: () => { qc.invalidateQueries({ queryKey: OPS_KEYS.certificates }); qc.invalidateQueries({ queryKey: ["admin", "stats"] }); },
+  });
+}
+
+/** Correction d'un certificat : la liste est rafraîchie, la page publique se met à jour d'elle-même (elle est lue à la demande). */
+export function useUpdateCertificate() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ publicId, payload }: { publicId: string; payload: CertificateUpdatePayload }) => certificateAdminService.update(publicId, payload),
+    onSuccess: (_, { publicId }) => {
+      qc.invalidateQueries({ queryKey: OPS_KEYS.certificates });
+      qc.invalidateQueries({ queryKey: ["certificate", "verify", publicId] });
+    },
   });
 }
 

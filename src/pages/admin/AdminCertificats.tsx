@@ -12,6 +12,7 @@ import { CheckCheck, Copy, ExternalLink, Eye, Linkedin, Loader2, Mail, MailPlus,
 import { AdminLayout } from "@/components/admin/AdminLayout";
 import { ConfirmDialog, EmptyState, ErrorNotice, errorMessage, Pager, ReasonDialog } from "@/components/admin/AdminKit";
 import { CertificateEmailDialog } from "@/components/admin/CertificateEmailDialog";
+import { EditCertificateDialog } from "@/components/admin/EditCertificateDialog";
 import { ManualCertificateDialog } from "@/components/admin/ManualCertificateDialog";
 import { Button, Pill } from "@/components/shared";
 import { useAdminActions } from "@/hooks/useAdminStats";
@@ -35,6 +36,15 @@ const TABS = [
   { key: "REVOKED", label: "Refusés / révoqués" },
   { key: "", label: "Tous" },
 ];
+
+/** « Modifier » : corriger ce qui est imprimé (droit de dérogation, vérifié aussi par le serveur). */
+function EditButton({ c, onEdit }: { c: AdminCertificate; onEdit: (c: AdminCertificate) => void }) {
+  return (
+    <Button type="button" variant="outline" shape="rounded" size="sm" aria-label={`Modifier le certificat de ${c.learnerName}`} onClick={() => onEdit(c)}>
+      <Pencil /> Modifier
+    </Button>
+  );
+}
 
 export default function AdminCertificats() {
   const { can } = useAuth();
@@ -60,6 +70,7 @@ export default function AdminCertificats() {
   const [busy, setBusy] = useState<string | null>(null);
   const [issuingManually, setIssuingManually] = useState(false);
   const [editingAddress, setEditingAddress] = useState<AdminCertificate | null>(null);
+  const [editing, setEditing] = useState<AdminCertificate | null>(null);
   /** Envoi déjà fait une fois : on demande confirmation avant de réécrire à la même personne. */
   const [confirmingMail, setConfirmingMail] = useState<AdminCertificate | null>(null);
 
@@ -275,6 +286,7 @@ export default function AdminCertificats() {
                               <Button type="button" variant="outline" shape="rounded" size="sm" disabled={busy === `prev-${c.publicId}`} onClick={() => void openPreview(c)}>
                                 {busy === `prev-${c.publicId}` ? <Loader2 className="animate-spin" /> : <Eye />} Aperçu
                               </Button>
+                              {canIssueManually && <EditButton c={c} onEdit={setEditing} />}
                               {canManage && (
                                 <>
                                   <Button type="button" variant="navy" shape="rounded" size="sm" onClick={() => setConfirming(c)}><CheckCheck /> Valider et envoyer</Button>
@@ -296,6 +308,7 @@ export default function AdminCertificats() {
                                       <a href={c.linkedInUrl} target="_blank" rel="noreferrer"><Linkedin /> LinkedIn</a>
                                     </Button>
                                   )}
+                                  {canIssueManually && <EditButton c={c} onEdit={setEditing} />}
                                   {canManage && (
                                     <>
                                       {renderMailButtons(c)}
@@ -326,6 +339,7 @@ export default function AdminCertificats() {
           onIssued={() => { setStatus("VALID"); setPage(0); setSelected(new Set()); }}
         />
       )}
+      {editing && <EditCertificateDialog certificate={editing} onClose={() => setEditing(null)} />}
       {editingAddress && <CertificateEmailDialog certificate={editingAddress} onClose={() => setEditingAddress(null)} />}
       <ConfirmDialog
         open={!!confirmingMail}

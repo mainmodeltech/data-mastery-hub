@@ -5,34 +5,26 @@
  * le lien de vérification à partager.
  * Réservé au droit de dérogation (le serveur le vérifie aussi).
  */
-import { useMemo, useState, type ReactNode } from "react";
+import { useMemo, useState } from "react";
 import { Copy, Download, ExternalLink, Linkedin, Loader2 } from "lucide-react";
 
+import { CertificateFormFields, FieldError } from "@/components/admin/CertificateFormFields";
 import { errorMessage, ErrorNotice, Field, inputClass, SwitchRow } from "@/components/admin/AdminKit";
-import { Button, Pill } from "@/components/shared";
+import { Button } from "@/components/shared";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { useFormations } from "@/hooks/useFormations";
 import { useIssueManualCertificate } from "@/hooks/useAdminOps";
 import { useToast } from "@/hooks/use-toast";
 import { saveBlob } from "@/lib/download";
-import {
-  emptyManualCertificate, KIND_LABELS, MAX_DESCRIPTION, MAX_SKILLS, parseSkills, printedIntro, printedSentence, toPayload,
-  validateManualCertificate, type CertificateKind, type ManualCertificateForm,
-} from "@/lib/manualCertificate";
+import { emptyManualCertificate, toPayload, validateManualCertificate, type ManualCertificateForm } from "@/lib/manualCertificate";
 import { certificateService } from "@/services/api/certificateService";
 import type { AdminCertificate } from "@/services/api/adminOpsService";
 
 const pad = (n: number) => String(n).padStart(2, "0");
 const todayIso = () => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
 
-function FieldError({ id, children }: { id: string; children?: ReactNode }) {
-  return children ? <span id={id} role="alert" className="text-xs font-medium text-error">{children}</span> : null;
-}
-
 export function ManualCertificateDialog({ onClose, onIssued }: { onClose: () => void; onIssued?: (c: AdminCertificate) => void }) {
   const { toast } = useToast();
   const issue = useIssueManualCertificate();
-  const { data: formations } = useFormations();
   const today = useMemo(todayIso, []);
 
   const [form, setForm] = useState<ManualCertificateForm>(() => emptyManualCertificate(today));
@@ -46,19 +38,6 @@ export function ManualCertificateDialog({ onClose, onIssued }: { onClose: () => 
   const errors = validateManualCertificate(form, today);
   const shown = submitted ? errors : {};
   const set = <K extends keyof ManualCertificateForm>(key: K, value: ManualCertificateForm[K]) => setForm((f) => ({ ...f, [key]: value }));
-  const skillCount = parseSkills(form.skills).length;
-
-  const catalogue = useMemo(() => {
-    const seen = new Set<string>();
-    return (formations ?? []).filter((f) => !seen.has(f.title) && seen.add(f.title));
-  }, [formations]);
-
-  /** Choisir une formation du catalogue reprend sa durée ; on peut aussi saisir librement un autre intitulé. */
-  const changeTitle = (title: string) => {
-    const match = catalogue.find((f) => f.title.toLowerCase() === title.trim().toLowerCase());
-    setForm((f) => ({ ...f, formationTitle: title, durationLabel: match?.duration && !f.durationLabel ? match.duration : f.durationLabel }));
-  };
-
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     setSubmitted(true);
@@ -153,111 +132,25 @@ export function ManualCertificateDialog({ onClose, onIssued }: { onClose: () => 
             <form className="flex flex-col gap-4" onSubmit={(e) => void submit(e)} noValidate>
               {serverError && <ErrorNotice>{serverError}</ErrorNotice>}
 
-              <fieldset className="flex flex-col gap-2">
-                <legend className="mb-1 text-sm font-semibold text-ink">Type de certificat</legend>
-                <div role="radiogroup" aria-label="Type de certificat" className="flex flex-wrap gap-2">
-                  {(Object.keys(KIND_LABELS) as CertificateKind[]).map((k) => (
-                    <button key={k} type="button" role="radio" aria-checked={form.kind === k} onClick={() => set("kind", k)}
-                      className={`rounded-pill border px-4 py-2 text-sm font-semibold transition-colors ${form.kind === k
-                        ? "border-navy bg-navy text-white" : "border-[#E7E0D4] bg-white text-ink hover:bg-app-bg"}`}>
-                      {KIND_LABELS[k]}
-                    </button>
-                  ))}
-                </div>
-                <span className="text-xs text-ink-secondary">
-                  {form.kind === "REUSSITE" && "Pour une formation suivie et validée."}
-                  {form.kind === "PARTICIPATION" && "Pour une personne qui a participé, sans évaluation de réussite."}
-                  {form.kind === "COACHING" && "Pour un accompagnement individuel ou un programme de coaching."}
-                </span>
-              </fieldset>
-
-              <Field label="Nom complet *" htmlFor="mc-name">
-                <input id="mc-name" autoFocus required autoComplete="off" className={inputClass} value={form.recipientName} maxLength={255}
-                  aria-invalid={!!shown.recipientName} aria-describedby="mc-name-err" onChange={(e) => set("recipientName", e.target.value)} />
-                <FieldError id="mc-name-err">{shown.recipientName}</FieldError>
-              </Field>
-
-              <Field label="Adresse e-mail" htmlFor="mc-email"
-                hint="Facultative. Sert uniquement à envoyer le certificat : elle n'apparaît jamais sur la page publique.">
-                <input id="mc-email" type="email" inputMode="email" autoComplete="off" className={inputClass} value={form.email} maxLength={255}
-                  placeholder="prenom.nom@exemple.com" aria-invalid={!!shown.email} aria-describedby="mc-email-err"
-                  onChange={(e) => set("email", e.target.value)} />
-                <FieldError id="mc-email-err">{shown.email}</FieldError>
-              </Field>
-              {hasAddress && (
-                <SwitchRow label="Envoyer le certificat maintenant"
-                  description="La personne reçoit le PDF et le lien de vérification, avec un mot pour le partager sur LinkedIn. Décochez pour l'envoyer plus tard depuis la liste."
-                  checked={form.sendNow} onChange={(v) => set("sendNow", v)} />
-              )}
-
-              <div className="grid gap-4 sm:grid-cols-2">
-                <Field label="Formation *" htmlFor="mc-title" hint="Choisissez dans le catalogue ou saisissez librement.">
-                  <input id="mc-title" required list="mc-formations" autoComplete="off" className={inputClass} value={form.formationTitle} maxLength={255}
-                    aria-invalid={!!shown.formationTitle} aria-describedby="mc-title-err" onChange={(e) => changeTitle(e.target.value)} />
-                  <datalist id="mc-formations">{catalogue.map((f) => <option key={f.id} value={f.title} />)}</datalist>
-                  <FieldError id="mc-title-err">{shown.formationTitle}</FieldError>
-                </Field>
-                <Field label="Durée" htmlFor="mc-duration" hint="Ex. « 6 semaines, 48 h ».">
-                  <input id="mc-duration" autoComplete="off" className={inputClass} value={form.durationLabel} maxLength={100}
-                    aria-invalid={!!shown.durationLabel} aria-describedby="mc-duration-err" onChange={(e) => set("durationLabel", e.target.value)} />
-                  <FieldError id="mc-duration-err">{shown.durationLabel}</FieldError>
-                </Field>
-              </div>
-
-              <div className="grid gap-4 sm:grid-cols-3">
-                <Field label="Début de la formation" htmlFor="mc-start">
-                  <input id="mc-start" type="date" className={inputClass} value={form.periodStart} aria-invalid={!!shown.periodStart}
-                    aria-describedby="mc-start-err" onChange={(e) => set("periodStart", e.target.value)} />
-                  <FieldError id="mc-start-err">{shown.periodStart}</FieldError>
-                </Field>
-                <Field label="Fin de la formation" htmlFor="mc-end">
-                  <input id="mc-end" type="date" className={inputClass} value={form.periodEnd} min={form.periodStart || undefined} aria-invalid={!!shown.periodEnd}
-                    aria-describedby="mc-end-err" onChange={(e) => set("periodEnd", e.target.value)} />
-                  <FieldError id="mc-end-err">{shown.periodEnd}</FieldError>
-                </Field>
-                <Field label="Date de délivrance" htmlFor="mc-issued" hint="Aujourd'hui par défaut.">
-                  <input id="mc-issued" type="date" className={inputClass} value={form.issuedOn} max={today} aria-invalid={!!shown.issuedOn}
-                    aria-describedby="mc-issued-err" onChange={(e) => set("issuedOn", e.target.value)} />
-                  <FieldError id="mc-issued-err">{shown.issuedOn}</FieldError>
-                </Field>
-              </div>
-
-              <Field label="Compétences" htmlFor="mc-skills" hint={`Une par ligne, ${MAX_SKILLS} au plus (${skillCount}/${MAX_SKILLS}). Facultatif.`}>
-                <textarea id="mc-skills" rows={3} className={inputClass} value={form.skills} aria-invalid={!!shown.skills}
-                  aria-describedby="mc-skills-err" onChange={(e) => set("skills", e.target.value)} />
-                <FieldError id="mc-skills-err">{shown.skills}</FieldError>
-              </Field>
-
-              <Field label="Formateur" htmlFor="mc-trainer" hint="Signe aux côtés du gérant. Facultatif.">
-                <input id="mc-trainer" autoComplete="off" className={inputClass} value={form.trainerName} maxLength={255}
-                  aria-invalid={!!shown.trainerName} aria-describedby="mc-trainer-err" onChange={(e) => set("trainerName", e.target.value)} />
-                <FieldError id="mc-trainer-err">{shown.trainerName}</FieldError>
-              </Field>
-
-              <Field label="Texte libre" htmlFor="mc-description"
-                hint={`Remplace la phrase automatique (${form.description.length}/${MAX_DESCRIPTION}). Laissez vide pour la phrase par défaut. Commencez par « pour… ».`}>
-                <textarea id="mc-description" rows={3} maxLength={MAX_DESCRIPTION} className={inputClass} value={form.description}
-                  aria-invalid={!!shown.description} aria-describedby="mc-description-err" onChange={(e) => set("description", e.target.value)} />
-                <FieldError id="mc-description-err">{shown.description}</FieldError>
-              </Field>
-
-              {form.kind === "REUSSITE" && (
-                <SwitchRow label="Projet final évalué" description="Ajoute « incluant un projet final évalué » sur le certificat."
-                  checked={form.includesProject} onChange={(v) => set("includesProject", v)} />
-              )}
-              <SwitchRow label="Avec honneurs et félicitations" description="Ajoute cette mention à la phrase d'introduction."
-                checked={form.honors} onChange={(v) => set("honors", v)} />
-
-              <div className="rounded-xl bg-app-bg px-4 py-3 text-sm">
-                <div className="mb-1 flex items-center gap-2">
-                  <span className="text-xs font-semibold uppercase tracking-[0.5px] text-ink-secondary">Texte imprimé</span>
-                  <Pill variant="info">Aperçu</Pill>
-                </div>
-                <p className="text-xs font-semibold uppercase tracking-[1px] text-cta">Certificat {KIND_LABELS[form.kind].toLowerCase()}</p>
-                <p className="text-ink-secondary">{printedIntro(form)}</p>
-                <p className="font-heading text-lg font-extrabold text-navy">{form.recipientName.trim() || "…"}</p>
-                <p className="text-ink">{printedSentence(form)}</p>
-              </div>
+              <CertificateFormFields
+                form={form} setForm={setForm} errors={shown} today={today} autoFocusName
+                afterName={(
+                  <>
+                    <Field label="Adresse e-mail" htmlFor="mc-email"
+                      hint="Facultative. Sert uniquement à envoyer le certificat : elle n'apparaît jamais sur la page publique.">
+                      <input id="mc-email" type="email" inputMode="email" autoComplete="off" className={inputClass} value={form.email} maxLength={255}
+                        placeholder="prenom.nom@exemple.com" aria-invalid={!!shown.email} aria-describedby="mc-email-err"
+                        onChange={(e) => set("email", e.target.value)} />
+                      <FieldError id="mc-email-err">{shown.email}</FieldError>
+                    </Field>
+                    {hasAddress && (
+                      <SwitchRow label="Envoyer le certificat maintenant"
+                        description="La personne reçoit le PDF et le lien de vérification, avec un mot pour le partager sur LinkedIn. Décochez pour l'envoyer plus tard depuis la liste."
+                        checked={form.sendNow} onChange={(v) => set("sendNow", v)} />
+                    )}
+                  </>
+                )}
+              />
 
               <div className="flex justify-end gap-3">
                 <Button type="button" variant="outline" shape="rounded" disabled={issue.isPending} onClick={onClose}>Annuler</Button>
