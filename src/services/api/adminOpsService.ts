@@ -3,7 +3,7 @@
  * Contrats : modeltech-backend AdminInvoiceController, AdminCertificateController, AdminEmailLogController.
  * Les réponses sont enveloppées dans ApiResponse<T> (listes paginées : `pagination`).
  */
-import type { ManualCertificatePayload } from "@/lib/manualCertificate";
+import type { CertificateUpdatePayload, ManualCertificatePayload } from "@/lib/manualCertificate";
 import { httpClient } from "@/services/httpClient";
 
 interface ApiResponse<T> {
@@ -100,6 +100,13 @@ export interface AdminCertificate {
   kind: "REUSSITE" | "PARTICIPATION" | "COACHING";
   periodStart: string | null;
   periodEnd: string | null;
+  /** Ce qui est imprimé : sert à préremplir la correction. */
+  durationLabel?: string | null;
+  skills?: string[];
+  includesProject?: boolean;
+  honors?: boolean;
+  description?: string | null;
+  trainerName?: string | null;
   /** Lien « Ajouter à mon profil LinkedIn » (certificats valides). */
   linkedInUrl: string | null;
   issuedAt: string;
@@ -126,6 +133,13 @@ export const certificateAdminService = {
   /** Délivre un certificat saisi à la main (personne absente de la base) : valide aussitôt ; envoyé par e-mail si une adresse est donnée. Droit de dérogation requis. */
   issueManual: async (payload: ManualCertificatePayload): Promise<AdminCertificate> =>
     (await httpClient.post<ApiResponse<AdminCertificate>>("/admin/certificates/manual", payload)).data,
+
+  /**
+   * Corrige ce qui est imprimé sur un certificat déjà délivré (ou à valider) : le numéro et le lien de vérification restent les mêmes,
+   * le PDF et la page publique affichent la correction. `resend` renvoie le certificat corrigé. Droit de dérogation requis ; 409 si révoqué.
+   */
+  update: async (publicId: string, payload: CertificateUpdatePayload): Promise<AdminCertificate> =>
+    (await httpClient.put<ApiResponse<AdminCertificate>>(`/admin/certificates/${encodeURIComponent(publicId)}`, payload)).data,
 
   revoke: async (publicId: string, reason: string): Promise<AdminCertificate> =>
     (await httpClient.post<ApiResponse<AdminCertificate>>(`/admin/certificates/${encodeURIComponent(publicId)}/revoke`, { reason })).data,

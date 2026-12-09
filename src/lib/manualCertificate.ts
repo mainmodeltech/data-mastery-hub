@@ -188,3 +188,60 @@ export function printedSentence(form: ManualCertificateForm): string {
   if (form.periodStart && form.periodEnd) text += `, du ${longDate(form.periodStart)} au ${longDate(form.periodEnd)}`;
   return text + (form.kind === "REUSSITE" && form.includesProject ? ", incluant un projet final évalué." : ".");
 }
+
+// ─── Correction d'un certificat déjà délivré ──────────────────────────────────
+
+/** Ce que l'équipe voit d'un certificat (sous-ensemble structurel de la réponse du serveur : le module reste sans dépendance). */
+export interface PrintedCertificate {
+  kind: CertificateKind;
+  learnerName: string;
+  formationTitle: string;
+  durationLabel?: string | null;
+  periodStart: string | null;
+  periodEnd: string | null;
+  skills?: string[] | null;
+  includesProject?: boolean;
+  honors?: boolean;
+  description?: string | null;
+  trainerName?: string | null;
+  /** Date et heure de délivrance (AAAA-MM-JJThh:mm:ss) : seule la date s'imprime. */
+  issuedAt: string;
+}
+
+/** Charge utile d'une correction : tout ce qui est imprimé, sans l'adresse (elle se règle à part). */
+export type CertificateUpdatePayload = Omit<ManualCertificatePayload, "email" | "sendEmail"> & {
+  /** Renvoyer le certificat corrigé à l'adresse du destinataire. */
+  resend?: boolean;
+};
+
+/** Le formulaire prérempli avec ce qui est imprimé aujourd'hui. */
+export function formFromCertificate(c: PrintedCertificate): ManualCertificateForm {
+  return {
+    kind: c.kind,
+    recipientName: c.learnerName,
+    formationTitle: c.formationTitle,
+    durationLabel: c.durationLabel ?? "",
+    periodStart: c.periodStart ?? "",
+    periodEnd: c.periodEnd ?? "",
+    skills: (c.skills ?? []).join("\n"),
+    includesProject: c.includesProject ?? false,
+    honors: c.honors ?? false,
+    description: c.description ?? "",
+    trainerName: c.trainerName ?? "",
+    issuedOn: c.issuedAt.slice(0, 10),
+    email: "",
+    sendNow: false,
+  };
+}
+
+/** Ce qui part au serveur pour une correction (les champs vides effacent la valeur imprimée). */
+export function toUpdatePayload(form: ManualCertificateForm, resend = false): CertificateUpdatePayload {
+  const { email, sendEmail, ...printed } = toPayload({ ...form, email: "" });
+  return resend ? { ...printed, resend: true } : printed;
+}
+
+/** Vrai si la saisie diffère de ce qui est imprimé (le bouton « Enregistrer » reste éteint tant que rien ne change). */
+export function hasChanges(initial: ManualCertificateForm, current: ManualCertificateForm): boolean {
+  return JSON.stringify(toUpdatePayload(initial)) !== JSON.stringify(toUpdatePayload(current));
+}
+

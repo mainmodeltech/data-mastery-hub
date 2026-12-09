@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 
 import {
-  emptyManualCertificate, isPrintable, longDate, parseSkills, printedIntro, printedSentence, toPayload, validateManualCertificate,
+  emptyManualCertificate, formFromCertificate, hasChanges, isPrintable, longDate, parseSkills, printedIntro, printedSentence, toPayload, toUpdatePayload, validateManualCertificate,
   type ManualCertificateForm,
 } from "../../src/lib/manualCertificate.ts";
 
@@ -125,4 +125,56 @@ test("la charge utile porte la nature, la mention et le texte libre ; le projet 
   assert.equal(payload.description, "pour son travail");
   assert.equal(toPayload(form()).description, undefined);
   assert.equal(toPayload(form()).kind, "REUSSITE");
+});
+
+// ── Correction d'un certificat déjà délivré ──
+
+const issued = {
+  kind: "PARTICIPATION" as const, learnerName: "Fatou Sw", formationTitle: "Power BI — Data Analyst", durationLabel: "6 semaines",
+  periodStart: "2026-10-05", periodEnd: "2026-11-13", skills: ["DAX", "Modélisation"], includesProject: false, honors: true,
+  description: null, trainerName: "Moussa Fall", issuedAt: "2026-11-20T12:00:00",
+};
+
+test("le formulaire de correction reprend ce qui est imprimé, la date sans l'heure", () => {
+  const f = formFromCertificate(issued);
+  assert.equal(f.recipientName, "Fatou Sw");
+  assert.equal(f.skills, "DAX\nModélisation");
+  assert.equal(f.issuedOn, "2026-11-20");
+  assert.equal(f.description, "");
+  assert.equal(f.honors, true);
+  assert.deepEqual(validateManualCertificate(f, TODAY), {}, "un certificat existant doit pouvoir être renvoyé tel quel");
+});
+
+test("la charge utile de correction n'emporte jamais d'adresse e-mail, et le renvoi seulement s'il est demandé", () => {
+  const f = { ...formFromCertificate(issued), email: "x@exemple.com", sendNow: true };
+  const payload = toUpdatePayload(f);
+  assert.equal("email" in payload, false);
+  assert.equal("sendEmail" in payload, false);
+  assert.equal("resend" in payload, false);
+  assert.equal(toUpdatePayload(f, true).resend, true);
+  assert.equal(payload.recipientName, "Fatou Sw");
+  assert.deepEqual(payload.skills, ["DAX", "Modélisation"]);
+});
+
+test("effacer un champ facultatif l'envoie vide pour que le serveur l'efface", () => {
+  const payload = toUpdatePayload({ ...formFromCertificate(issued), trainerName: "", durationLabel: "  ", periodStart: "", periodEnd: "" });
+  assert.equal(payload.trainerName, undefined);
+  assert.equal(payload.durationLabel, undefined);
+  assert.equal(payload.periodStart, undefined);
+  assert.equal(payload.periodEnd, undefined);
+});
+
+test("la correction n'est possible que si quelque chose a changé (espaces superflus ignorés)", () => {
+  const initial = formFromCertificate(issued);
+  assert.equal(hasChanges(initial, { ...initial }), false);
+  assert.equal(hasChanges(initial, { ...initial, recipientName: "  Fatou   Sw " }), false);
+  assert.equal(hasChanges(initial, { ...initial, recipientName: "Fatou Sow" }), true);
+  assert.equal(hasChanges(initial, { ...initial, honors: false }), true);
+  assert.equal(hasChanges(initial, { ...initial, skills: "DAX" }), true);
+});
+
+test("passer à un autre type que la réussite retire le projet final de la correction", () => {
+  const f = { ...formFromCertificate({ ...issued, kind: "REUSSITE", includesProject: true }) };
+  assert.equal(toUpdatePayload(f).includesProject, true);
+  assert.equal(toUpdatePayload({ ...f, kind: "COACHING" }).includesProject, false);
 });
