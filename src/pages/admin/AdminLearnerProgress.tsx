@@ -7,14 +7,15 @@
  * Lecture seule : les actions (message, correction, certificat) restent sur la page de la session.
  * Aucun contact (e-mail, téléphone) n'est affiché ici.
  */
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { ArrowLeft, Check, CircleDashed, FileText, HelpCircle, Loader2, PlayCircle, Radio, Video, X } from "lucide-react";
 
 import { AdminLayout } from "@/components/admin/AdminLayout";
+import { QuizAnswersDialog } from "@/components/admin/suivi/QuizAnswersDialog";
 import { Avatar, ProgressBar, SegmentPill } from "@/components/admin/suivi/shared";
 import { formatDate, formatDateTime } from "@/components/admin/suivi/format";
-import { Card, Pill } from "@/components/shared";
+import { Button, Card, Pill } from "@/components/shared";
 import { errorMessage } from "@/components/admin/AdminKit";
 import { useLearnerProgress, useSessionTracking } from "@/hooks/useEvaluations";
 import { activityGrid, lastSeenLabel, secondsLabel, segmentHelp } from "@/lib/tracking";
@@ -66,7 +67,7 @@ function LessonDetail({ lesson }: { lesson: LessonProgressItem }) {
   return bits.length > 0 ? <span className="text-xs text-ink-secondary">{bits.join(" · ")}</span> : null;
 }
 
-function LessonRow({ lesson }: { lesson: LessonProgressItem }) {
+function LessonRow({ lesson, onShowAnswers }: { lesson: LessonProgressItem; onShowAnswers?: (lesson: LessonProgressItem) => void }) {
   const Icon = TYPE_ICONS[lesson.type];
   const quiz = lesson.quiz;
   return (
@@ -107,6 +108,13 @@ function LessonRow({ lesson }: { lesson: LessonProgressItem }) {
               </span>
             </li>
           ))}
+          {onShowAnswers && (
+            <li className="pt-1">
+              <Button type="button" variant="outline" shape="rounded" size="sm" onClick={() => onShowAnswers(lesson)}>
+                Voir les réponses question par question
+              </Button>
+            </li>
+          )}
           <li className="text-ink-secondary">
             Seuil {quiz.passThreshold} % · {quiz.maxAttempts == null ? "tentatives illimitées" : `${quiz.maxAttempts} tentative${quiz.maxAttempts > 1 ? "s" : ""} prévue${quiz.maxAttempts > 1 ? "s" : ""}`}
           </li>
@@ -145,9 +153,20 @@ function ActivityStrip({ days }: { days: string[] }) {
   );
 }
 
-function Body({ p, activeHours, slowingDays }: { p: LearnerProgress; activeHours: number; slowingDays: number }) {
+function Body({ p, sessionId, learnerId, activeHours, slowingDays }: { p: LearnerProgress; sessionId: string; learnerId: string; activeHours: number; slowingDays: number }) {
+  const [answersOf, setAnswersOf] = useState<LessonProgressItem | null>(null);
   return (
     <div className="flex flex-col gap-6">
+      {answersOf && (
+        <QuizAnswersDialog
+          sessionId={sessionId}
+          learnerId={learnerId}
+          quizId={answersOf.id}
+          learnerName={p.name}
+          quizTitle={answersOf.title}
+          onClose={() => setAnswersOf(null)}
+        />
+      )}
       <Card radius="stat" className="flex flex-col gap-4 border border-[#E7E0D4] p-5 lg:p-6">
         <div className="flex flex-wrap items-center gap-4">
           <Avatar name={p.name} size="lg" />
@@ -201,7 +220,7 @@ function Body({ p, activeHours, slowingDays }: { p: LearnerProgress; activeHours
                 label={`Avancement du module ${m.title}`}
               />
               <ul className="flex flex-col">
-                {m.lessons.map((l) => <LessonRow key={l.id} lesson={l} />)}
+                {m.lessons.map((l) => <LessonRow key={l.id} lesson={l} onShowAnswers={setAnswersOf} />)}
               </ul>
             </Card>
           ))}
@@ -262,7 +281,7 @@ export default function AdminLearnerProgress() {
             {errorMessage(error, "Impossible de charger le parcours de cet apprenant.")}
           </div>
         )}
-        {data && <Body p={data} activeHours={session?.activeHours ?? 48} slowingDays={session?.slowingDays ?? 7} />}
+        {data && id && learnerId && <Body p={data} sessionId={id} learnerId={learnerId} activeHours={session?.activeHours ?? 48} slowingDays={session?.slowingDays ?? 7} />}
       </div>
     </AdminLayout>
   );

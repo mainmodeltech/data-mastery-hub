@@ -188,6 +188,8 @@ export default function AdminSessionSuivi() {
       const next = new URLSearchParams(prev);
       if (nextTab === "vue") next.delete("onglet"); else next.set("onglet", nextTab);
       if (nextSegment === "ALL") next.delete("situation"); else next.set("situation", nextSegment);
+      next.delete("quiz");
+      next.delete("vue");
       return next;
     }, { replace: true });
 
@@ -263,7 +265,7 @@ export default function AdminSessionSuivi() {
                 />
               </TabsContent>
               <TabsContent value="contenu" className="mt-0"><ContentTab tracking={tracking} /></TabsContent>
-              <TabsContent value="quiz" className="mt-0"><QuizTab tracking={tracking} /></TabsContent>
+              <TabsContent value="quiz" className="mt-0"><QuizTab tracking={tracking} sessionId={learnerHref ? id : undefined} /></TabsContent>
               <TabsContent value="lives" className="mt-0">
                 <LivesTab tracking={tracking} onTakeAttendance={() => setAttendanceOpen(true)} />
               </TabsContent>
