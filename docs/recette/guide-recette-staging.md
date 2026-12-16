@@ -553,6 +553,21 @@ Pour corriger une erreur (nom mal orthographié, mauvaise période, mauvais type
 | P212 | Se connecter avec un autre apprenant | Il voit son propre travail (pas commencé), jamais celui du premier | ☐ |
 | P213 | Une cohorte pas encore ouverte, ou un accès expiré | Le travail n'est pas accessible (message du serveur) | ☐ |
 
+**Travaux à rendre : correction par l'équipe** (lot T3 ; avec un compte administrateur ou le formateur de la cohorte, après qu'un apprenant a rendu un travail)
+
+| N° | Étape | Résultat attendu | OK |
+|---|---|---|---|
+| P214 | Suivi d'une session, onglet **Travaux** | La file « À corriger (n) » liste les rendus, le plus ancien en tête : apprenant, type, leçon, module, date, badge « En retard » si besoin | ☐ |
+| P215 | Cliquer sur un rendu | Les fichiers (lien de téléchargement valable 15 minutes), le mot de l'apprenant et l'historique des reprises s'affichent ; jamais un brouillon de reprise en cours | ☐ |
+| P216 | Choisir **Demander une reprise** sans rien écrire, enregistrer | Refus : « Indiquez à l'apprenant ce qu'il doit corriger » | ☐ |
+| P217 | Demander une reprise avec un commentaire | Le travail passe dans « À reprendre » ; chez l'apprenant : statut « À reprendre », le commentaire est visible, un nouveau dépôt est possible, la leçon reste cochée et le module suivant reste ouvert | ☐ |
+| P218 | L'apprenant dépose une reprise et la rend | Le travail revient dans « À corriger », avec « Reprise n° 1 » ; l'ancien rendu et son commentaire restent consultables | ☐ |
+| P219 | **Valider** (commentaire facultatif) | Statut « Validé » des deux côtés ; l'apprenant ne peut plus rien modifier | ☐ |
+| P220 | Corriger deux fois le même rendu (deux onglets) | La seconde décision est refusée (« déjà corrigé ») | ☐ |
+| P221 | Se connecter avec un formateur à qui la cohorte n'est **pas** confiée | Il ne voit ni la file ni les rendus (accès refusé) | ☐ |
+| P222 | Le **tableau de bord** et la pastille *Sessions* | Un compteur « Travaux à corriger » apparaît et tombe à zéro une fois tout corrigé | ☐ |
+| P223 | Journal d'audit | Une ligne « Travail à rendre corrigé » par décision, avec l'apprenant et le travail | ☐ |
+
 ### Session : déconnexion après 15 minutes d'inactivité
 
 Pour le personnel **et** les apprenants. Jeton d'accès de 5 minutes, session renouvelée tant que la personne est active, fermée après 15 minutes sans action.

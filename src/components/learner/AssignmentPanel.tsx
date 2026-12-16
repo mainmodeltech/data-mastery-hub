@@ -10,7 +10,7 @@ import { useAssignment, useAssignmentActions } from "@/hooks/useAssignment";
 import { useToast } from "@/hooks/use-toast";
 import { accessMessage } from "@/lib/accessErrors";
 import {
-  STATUS_LABEL, allowanceLabel, canEdit, canSubmit, deadlineLabel, draftOf, fileProblem, kindName, submittedDeposits,
+  STATUS_LABEL, allowanceLabel, canEdit, canSubmit, deadlineLabel, depositLabel, draftOf, fileProblem, kindName, submittedDeposits,
 } from "@/lib/assignmentView";
 import { ApiError } from "@/services/httpClient";
 import type { AssignmentDeposit, AssignmentOverview } from "@/types/assignment.type";
@@ -29,7 +29,8 @@ function Deadline({ overview }: { overview: AssignmentOverview }) {
     const t = setInterval(() => setNow(new Date()), 30_000);
     return () => clearInterval(t);
   }, []);
-  if (overview.status === "OPENED" || overview.status === "CHANGES_REQUESTED") {
+  // Le délai porte sur le premier rendu : une reprise demandée n'a plus de compte à rebours
+  if (overview.status === "OPENED") {
     const d = deadlineLabel(overview.dueAt, now);
     if (!d) return <p className="text-sm text-ink-secondary">Pas de date limite.</p>;
     return (
@@ -47,7 +48,7 @@ function DepositCard({ deposit }: { deposit: AssignmentDeposit }) {
   return (
     <div className="rounded-card border border-[#E7E0D4] p-4">
       <div className="flex flex-wrap items-center gap-2 text-sm">
-        <span className="font-bold text-navy">{deposit.number === 1 ? "Premier rendu" : `Reprise n° ${deposit.number - 1}`}</span>
+        <span className="font-bold text-navy">{depositLabel(deposit.number)}</span>
         <span className="text-ink-secondary">{fmt(deposit.submittedAt)}</span>
         {deposit.late && <span className="rounded-pill bg-warning-bg px-2 py-0.5 text-xs font-semibold text-warning">En retard</span>}
       </div>

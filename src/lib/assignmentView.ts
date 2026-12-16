@@ -79,3 +79,37 @@ export function fileProblem(file: { name: string; size: number }, o: Pick<Assign
   if (!o.acceptedExtensions.includes(extensionOf(file.name))) return `« ${file.name} » : ce type de fichier n'est pas accepté.`;
   return null;
 }
+
+// ── Correction ───────────────────────────────────────────────────────────────
+
+export const MAX_REVIEW_MESSAGE = 5000;
+
+/** Premier problème d'une décision de correction avant envoi (le serveur revalide), ou null. */
+export function reviewProblem(decision: "VALIDATED" | "CHANGES_REQUESTED", message: string): string | null {
+  const text = message.trim();
+  if (decision === "CHANGES_REQUESTED" && text.length === 0) return "Indiquez à l'apprenant ce qu'il doit corriger.";
+  if (text.length > MAX_REVIEW_MESSAGE) return `Commentaire trop long (${MAX_REVIEW_MESSAGE} caractères au plus).`;
+  return null;
+}
+
+export type QueueFilter = "TO_REVIEW" | "ALL" | "CHANGES_REQUESTED" | "VALIDATED";
+
+export const QUEUE_FILTER_LABEL: Record<QueueFilter, string> = {
+  TO_REVIEW: "À corriger",
+  CHANGES_REQUESTED: "À reprendre",
+  VALIDATED: "Validés",
+  ALL: "Tous",
+};
+
+/** Filtre la file côté écran (le serveur renvoie tout ce qui a été rendu, l'attente en tête). */
+export function filterQueue<T extends { status: string }>(items: T[], filter: QueueFilter): T[] {
+  if (filter === "ALL") return items;
+  const wanted = filter === "TO_REVIEW" ? "SUBMITTED" : filter;
+  return items.filter((i) => i.status === wanted);
+}
+
+/** Nombre de travaux qui attendent une correction. */
+export const toReviewCount = (items: { status: string }[]): number => items.filter((i) => i.status === "SUBMITTED").length;
+
+/** « Reprise n° 2 » / « Premier rendu » : numéro de dépôt (1 = premier rendu). */
+export const depositLabel = (number: number): string => (number <= 1 ? "Premier rendu" : `Reprise n° ${number - 1}`);

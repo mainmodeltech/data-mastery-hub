@@ -60,3 +60,32 @@ test("contrôle d'un fichier avant envoi", () => {
   assert.match(fileProblem({ name: "page.html", size: 10 }, o, 0)!, /pas accepté/);
   assert.match(fileProblem({ name: "sans-extension", size: 10 }, o, 0)!, /pas accepté/);
 });
+
+import { QUEUE_FILTER_LABEL, depositLabel, filterQueue, reviewProblem, toReviewCount } from "../../src/lib/assignmentView.ts";
+
+test("décision de correction : une reprise exige un commentaire, la validation non", () => {
+  assert.equal(reviewProblem("VALIDATED", ""), null);
+  assert.equal(reviewProblem("VALIDATED", "  Très bien  "), null);
+  assert.match(reviewProblem("CHANGES_REQUESTED", "   ")!, /corriger/);
+  assert.equal(reviewProblem("CHANGES_REQUESTED", "Ajoutez la source."), null);
+  assert.match(reviewProblem("VALIDATED", "x".repeat(5001))!, /trop long/);
+  assert.equal(reviewProblem("VALIDATED", "x".repeat(5000)), null);
+});
+
+test("file de correction : filtres et compteur", () => {
+  const items = [
+    { id: 1, status: "SUBMITTED" }, { id: 2, status: "VALIDATED" }, { id: 3, status: "CHANGES_REQUESTED" }, { id: 4, status: "SUBMITTED" },
+  ];
+  assert.deepEqual(filterQueue(items, "TO_REVIEW").map((i) => i.id), [1, 4]);
+  assert.deepEqual(filterQueue(items, "VALIDATED").map((i) => i.id), [2]);
+  assert.deepEqual(filterQueue(items, "CHANGES_REQUESTED").map((i) => i.id), [3]);
+  assert.equal(filterQueue(items, "ALL").length, 4);
+  assert.equal(toReviewCount(items), 2);
+  assert.equal(QUEUE_FILTER_LABEL.TO_REVIEW, "À corriger");
+});
+
+test("libellé d'un dépôt", () => {
+  assert.equal(depositLabel(1), "Premier rendu");
+  assert.equal(depositLabel(2), "Reprise n° 1");
+  assert.equal(depositLabel(3), "Reprise n° 2");
+});

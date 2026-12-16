@@ -2,8 +2,8 @@
  * AdminSessionSuivi.tsx — Lot 6 (docs/design/screens/app/App-Admin-Session.dc.html) + suivi des apprenants (S2)
  * Route : /admin/sessions/:id  (onglet et filtre dans l'adresse : ?onglet=apprenants&situation=DROPPED)
  *
- * Suivi d'une session en cinq onglets : vue d'ensemble (où en est la cohorte, qui relancer), apprenants
- * (dernier passage, progression, quiz, projet, certificat), contenu (leçon par leçon), quiz et lives.
+ * Suivi d'une session en six onglets : vue d'ensemble (où en est la cohorte, qui relancer), apprenants
+ * (dernier passage, progression, quiz, projet, certificat), contenu (leçon par leçon), quiz, travaux à rendre et lives.
  * Actions réelles : appel, export CSV, ajout d'un apprenant (candidature manuelle rattachée à la session),
  * message aux apprenants, délivrance de certificats (dérogation motivée pour les administrateurs),
  * correction du projet final, réponse aux questions des leçons et affectation du formateur.
@@ -21,6 +21,7 @@ import {
 } from "@/components/admin/SessionActions";
 import { ContentTab } from "@/components/admin/suivi/ContentTab";
 import { LearnersTab } from "@/components/admin/suivi/LearnersTab";
+import { AssignmentsTab } from "@/components/admin/suivi/AssignmentsTab";
 import { LivesTab } from "@/components/admin/suivi/LivesTab";
 import { OverviewTab } from "@/components/admin/suivi/OverviewTab";
 import { QuizTab } from "@/components/admin/suivi/QuizTab";
@@ -41,6 +42,7 @@ const TABS = [
   { value: "apprenants", label: "Apprenants" },
   { value: "contenu", label: "Contenu" },
   { value: "quiz", label: "Quiz" },
+  { value: "travaux", label: "Travaux" },
   { value: "lives", label: "Lives" },
 ] as const;
 
@@ -154,6 +156,7 @@ export default function AdminSessionSuivi() {
   const canForce = can("CERTIFICATES_OVERRIDE");          // délivrer un certificat par dérogation
   const canAddLearner = can("ENROLLMENTS_MANAGE");
   const canAssignTrainer = can("SESSIONS_ASSIGN");
+  const canReviewAssignments = can("SESSIONS_TRACK");
 
   // Les données de démonstration n'ont pas de parcours détaillé : pas de lien vers une fiche qui n'existerait pas
   const learnerHref = useMemo(
@@ -266,6 +269,9 @@ export default function AdminSessionSuivi() {
               </TabsContent>
               <TabsContent value="contenu" className="mt-0"><ContentTab tracking={tracking} /></TabsContent>
               <TabsContent value="quiz" className="mt-0"><QuizTab tracking={tracking} sessionId={learnerHref ? id : undefined} /></TabsContent>
+              <TabsContent value="travaux" className="mt-0">
+                {learnerHref ? <AssignmentsTab sessionId={id} canReview={canReviewAssignments} /> : <p className="px-1 py-6 text-sm text-ink-secondary">Les travaux ne sont pas disponibles avec les données de démonstration.</p>}
+              </TabsContent>
               <TabsContent value="lives" className="mt-0">
                 <LivesTab tracking={tracking} onTakeAttendance={() => setAttendanceOpen(true)} />
               </TabsContent>

@@ -28,9 +28,15 @@ Chaque module peut proposer des travaux : consigne écrite et/ou documents, dél
 | D1 | Glisser-déposer des modules, leçons et ressources dans l'éditeur | fait (`feat/dnd-programme`) |
 | T1 | Type de leçon, réglages, limite de 4, éditeur (sans espace apprenant) | fait (`feat/tp-exercices`) — migration **V57** |
 | T2 | Espace apprenant : ouvrir (départ du délai), consigne, dépôt, retard, redépôt ; progression (un travail obligatoire bloque le module suivant) | fait (`feat/tp-exercices`, empilé sur T1) — migration **V58** |
-| T3 | Correction par le formateur / l'administrateur : file, décision, commentaire, historique | à faire |
+| T3 | Correction par le formateur / l'administrateur : file, décision, commentaire, historique | fait (`feat/tp-exercices`) — migration **V59** |
 | T4 | Notifications : e-mail à la correction, rappel J-1, compte dans le résumé quotidien | à faire |
 | T5 | Options : règle de certificat, propositions de formateur | à faire |
+
+## Correction (lot T3)
+- Onglet **Travaux** du suivi de session ; routes `/admin/sessions/{id}/assignments` (lecture : droit de voir les sessions ; correction : droit d'animer une session), déjà couvertes par les règles d'accès existantes. Un formateur ne corrige que les sessions qui lui sont confiées.
+- Décision **Validé** ou **À reprendre** + commentaire (obligatoire pour une reprise, 5 000 caractères) ; pas de note. Le retour est attaché au dépôt corrigé et reste visible (ajout seul). Une demande de reprise ne retire pas la coche de l'apprenant : le module suivant reste ouvert.
+- Un rendu ne se corrige qu'une fois (« déjà corrigé » sinon) ; le correcteur ne voit jamais un brouillon de reprise.
+- Compteur « Travaux à corriger » au tableau de bord et dans la pastille des sessions ; journal d'audit `ASSIGNMENT_REVIEWED`.
 
 ## Mise en production
 Ne pas partir avec la version du 20 décembre : V57 et la nouvelle valeur d'énumération rendent un retour arrière risqué. À livrer **après** que la production a atteint V56 : serveur d'abord, site ensuite.

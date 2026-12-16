@@ -211,6 +211,7 @@ export default function AdminDashboard() {
         { n: a.unreadMessages, title: "Messages non lus", to: "/admin/messages" },
         { n: a.openQuestions, title: "Questions sans réponse", to: "/admin/bootcamp-sessions" },
         { n: a.projectsToReview, title: "Projets à corriger", to: "/admin/bootcamp-sessions" },
+        { n: a.assignmentsToReview, title: "Travaux à corriger", to: "/admin/bootcamp-sessions" },
         { n: a.upcomingLives, title: "Lives dans les 7 jours", to: "/admin/bootcamp-sessions" },
         { n: a.failedEmails, title: "E-mails en échec (7 jours)", to: "/admin/emails", urgent: true },
       ].filter((q): q is typeof q & { n: number } => (q.n ?? 0) > 0)

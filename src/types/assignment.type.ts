@@ -52,3 +52,34 @@ export interface AssignmentOverview {
   maxFiles: number;
   deposits: AssignmentDeposit[];
 }
+
+// ── Correction (équipe pédagogique) ──────────────────────────────────────────
+
+export type ReviewDecision = "VALIDATED" | "CHANGES_REQUESTED";
+
+/** Une ligne de la file de correction d'une session. */
+export interface AssignmentQueueItem {
+  submissionId: string;
+  lessonId: string;
+  lessonTitle: string;
+  moduleTitle: string;
+  kind: AssignmentKind;
+  required: boolean;
+  learnerId: string;
+  learnerName: string;
+  status: Exclude<AssignmentStatus, "NOT_STARTED" | "OPENED">;
+  startedAt: string;
+  dueAt: string | null;
+  /** Date du dernier rendu. */
+  submittedAt: string | null;
+  /** Le premier rendu est arrivé après l'échéance. */
+  late: boolean;
+  /** Nombre de rendus (premier rendu + reprises). */
+  deposits: number;
+}
+
+export interface AssignmentReviewDetail {
+  item: AssignmentQueueItem;
+  /** Rendus seulement (jamais un brouillon). */
+  deposits: AssignmentDeposit[];
+}
