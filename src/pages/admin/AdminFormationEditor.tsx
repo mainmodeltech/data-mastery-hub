@@ -5,15 +5,17 @@
  * L'onglet « Programme » édite l'arbre modules → leçons (contrat course.type.ts : PUT
  * /admin/formations/{id}/content). Les infos catalogue (domaine, partenaire, niveau, prix,
  * visibilité) viennent de la vraie formation en lecture seule : elles se modifient dans la
- * fiche formation existante. Le réordonnancement se fait par boutons haut/bas (accessible
- * au clavier) plutôt qu'au glisser-déposer.
+ * fiche formation existante. Le réordonnancement se fait par glisser-déposer (poignée, au clavier aussi) et par boutons haut/bas (accessible
+ * au clavier), voir components/admin/sortable.tsx et lib/reorder.ts.
  */
 import { useEffect, useMemo, useState } from "react";
+import { DndContext, DragOverlay, type DragEndEvent, type DragStartEvent, type UniqueIdentifier } from "@dnd-kit/core";
+import { SortableContext, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { Link, useMatch, useParams } from "react-router-dom";
 import { format, formatDistanceToNow } from "date-fns";
 import { fr } from "date-fns/locale";
 import {
-  ChevronDown, ChevronUp, CircleHelp, FileText, Loader2, Play, Plus, Radio, Trash2,
+  ChevronDown, ChevronUp, CircleHelp, FileText, GripVertical, Loader2, Play, Plus, Radio, Trash2,
 } from "lucide-react";
 
 import { AdminLayout } from "@/components/admin/AdminLayout";
@@ -24,12 +26,15 @@ import { ProposalActions, ProposalBanner } from "@/components/admin/ProposalBar"
 import { validateQuestions } from "@/components/admin/QuizQuestionsEditor";
 import { ImportProgramDialog } from "@/components/admin/import/ImportProgramDialog";
 import { ProjectBriefCard } from "@/components/admin/ProjectBriefCard";
+import { DropTarget, SortableItem } from "@/components/admin/sortable";
+import { collisionByType, sortableAccessibility, useSortableSensors } from "@/components/admin/sortableConfig";
 import { useAuth } from "@/hooks/useAuth";
 import { useAdminCourseContent, useSaveAdminCourseContent } from "@/hooks/useCourse";
 import { useFormations } from "@/hooks/useFormations";
 import { useMyProposal, useSaveProposal, useSubmitProposal, useWithdrawProposal } from "@/hooks/useProposals";
 import { useToast } from "@/hooks/use-toast";
 import { moduleDurationLabel } from "@/lib/course";
+import { moveLesson, moveModule } from "@/lib/reorder";
 import { ApiError } from "@/services/httpClient";
 import type { QuizQuestionEdit } from "@/types/authoring.type";
 import { PROPOSAL_EDITABLE, type QuizBankDraft } from "@/types/proposal.type";
@@ -49,6 +54,21 @@ function move<T>(arr: T[], index: number, delta: -1 | 1): T[] {
   const copy = arr.slice();
   [copy[index], copy[target]] = [copy[target], copy[index]];
   return copy;
+}
+
+/** Aperçu qui suit le pointeur pendant un glisser (rendu hors de la liste, donc jamais rogné par un module replié). */
+function DragPreview({ modules, dragging }: { modules: CourseModule[]; dragging: { type: "module" | "lesson"; id: string } }) {
+  const mod = dragging.type === "module" ? modules.find((m) => m.id === dragging.id) : undefined;
+  const lesson = dragging.type === "lesson" ? modules.flatMap((m) => m.lessons).find((l) => l.id === dragging.id) : undefined;
+  const title = mod ? mod.title || "Module sans titre" : lesson?.title;
+  const detail = mod ? `${mod.lessons.length} éléments` : lesson ? LESSON_TYPE_LABELS[lesson.type] : "";
+  return (
+    <div className="flex cursor-grabbing items-center gap-3 rounded-[12px] border-2 border-navy bg-white px-4 py-3 shadow-lg">
+      <GripVertical className="h-4 w-4 text-navy" aria-hidden="true" />
+      <span className="truncate font-semibold text-navy">{title}</span>
+      <span className="ml-auto shrink-0 text-sm text-ink-secondary">{detail}</span>
+    </div>
+  );
 }
 
 const isHttp = (url: string | null | undefined) => !!url && /^https?:\/\//i.test(url.trim());
@@ -123,6 +143,9 @@ export default function AdminFormationEditor() {
   const [editing, setEditing] = useState<string | null>(null);
   const [dirty, setDirty] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
+  /** Élément en cours de glisser : sert à replier les modules pendant le déplacement d'un module et à dessiner l'aperçu. */
+  const [dragging, setDragging] = useState<{ type: "module" | "lesson"; id: string } | null>(null);
+  const sensors = useSortableSensors();
 
   useEffect(() => {
     if (!result) return;
@@ -149,6 +172,37 @@ export default function AdminFormationEditor() {
 
   const edit = (fn: (m: CourseModule[]) => CourseModule[]) => { setModules(fn); setDirty(true); };
   const patchModule = (mid: string, fn: (m: CourseModule) => CourseModule) => edit((ms) => ms.map((m) => (m.id === mid ? fn(m) : m)));
+  const labelOf = (id: UniqueIdentifier): string => {
+    const key = String(id).replace(/^drop:/, "");
+    for (const m of modules) {
+      if (m.id === key) return m.title || `Module ${m.order}`;
+      const l = m.lessons.find((x) => x.id === key);
+      if (l) return l.title;
+    }
+    return "élément";
+  };
+  const onDragStart = (e: DragStartEvent) => {
+    const type = e.active.data.current?.type;
+    if (type !== "module" && type !== "lesson") return;
+    setDragging({ type, id: String(e.active.id) });
+    setEditing(null); // un formulaire déplié rendrait la ligne trop haute à déplacer
+  };
+  const onDragEnd = (e: DragEndEvent) => {
+    setDragging(null);
+    const { active, over } = e;
+    if (!over || active.id === over.id) return;
+    const id = String(active.id);
+    if (active.data.current?.type === "module") {
+      edit((ms) => moveModule(ms, id, String(over.id)));
+      return;
+    }
+    const to = over.data.current;
+    const fromModuleId = active.data.current?.moduleId;
+    if (!to?.moduleId) return;
+    // Proposition d'un formateur : l'écart avec le programme en ligne ne gère pas un changement de module, on l'interdit.
+    if (proposalMode && to.moduleId !== fromModuleId) return;
+    edit((ms) => moveLesson(ms, id, { moduleId: to.moduleId, beforeLessonId: to.type === "module-drop" ? null : String(over.id) }));
+  };
   const toggle = (mid: string) => setCollapsed((s) => { const n = new Set(s); n.has(mid) ? n.delete(mid) : n.add(mid); return n; });
 
   const bankRef = (l: Lesson) => (isSaved(l.id) ? l.id : l.clientKey ?? l.id);
@@ -296,18 +350,30 @@ export default function AdminFormationEditor() {
               <ImportProgramDialog open={importOpen} onOpenChange={setImportOpen} modules={modules} onApply={(next) => edit(() => next)} />
               {modules.length === 0 && <p className="text-sm text-ink-secondary">Aucun module. Ajoutez-en un pour commencer.</p>}
 
+              <DndContext
+                sensors={sensors}
+                collisionDetection={collisionByType}
+                accessibility={sortableAccessibility(labelOf)}
+                onDragStart={onDragStart}
+                onDragEnd={onDragEnd}
+                onDragCancel={() => setDragging(null)}
+              >
+              <SortableContext items={modules.map((m) => m.id)} strategy={verticalListSortingStrategy}>
               {modules.map((m, mi) => {
-                const open = !collapsed.has(m.id);
+                // Pendant le déplacement d'un module, tous sont repliés : ils sont alors courts et faciles à ordonner.
+                const open = !collapsed.has(m.id) && dragging?.type !== "module";
                 const dur = moduleDurationLabel(m.lessons);
                 return (
-                  <div key={m.id} className="overflow-hidden rounded-[14px] bg-app-bg">
-                    <div className="flex flex-wrap items-center gap-2 px-4 py-3">
+                  <SortableItem key={m.id} id={m.id} data={{ type: "module" }} handleLabel={`Déplacer le module ${m.title || mi + 1}`} className="overflow-hidden rounded-[14px] bg-app-bg">
+                    {({ handle: moduleHandle }) => (<>
+                    <DropTarget id={`drop:${m.id}`} data={{ type: "module-drop", moduleId: m.id }} className="flex flex-wrap items-center gap-2 px-4 py-3">
+                      {moduleHandle}
                       <button type="button" aria-label={open ? "Replier le module" : "Déplier le module"} onClick={() => toggle(m.id)}>
                         <ChevronDown className={`h-5 w-5 text-navy transition-transform ${open ? "" : "-rotate-90"}`} />
                       </button>
                       <input
                         aria-label="Titre du module"
-                        className="min-w-0 flex-1 bg-transparent font-bold text-navy outline-none"
+                        className="min-w-[9rem] flex-1 bg-transparent font-bold text-navy outline-none"
                         value={m.title}
                         onChange={(e) => patchModule(m.id, (x) => ({ ...x, title: e.target.value }))}
                       />
@@ -345,11 +411,15 @@ export default function AdminFormationEditor() {
                           <Trash2 className="h-4 w-4 text-error" />
                         </button>
                       )}
-                    </div>
+                    </DropTarget>
 
-                    {open && m.lessons.map((l, li) => (
-                      <div key={l.id} className="border-t border-[#E7E0D4] bg-white">
+                    {open && (
+                    <SortableContext items={m.lessons.map((l) => l.id)} strategy={verticalListSortingStrategy}>
+                    {m.lessons.map((l, li) => (
+                      <SortableItem key={l.id} id={l.id} data={{ type: "lesson", moduleId: m.id }} handleLabel={`Déplacer « ${l.title} »`} className="border-t border-[#E7E0D4] bg-white">
+                       {({ handle: lessonHandle }) => (<>
                         <div className="flex flex-wrap items-center gap-3 px-4 py-3">
+                          {lessonHandle}
                           <div className="flex flex-col">
                             <button type="button" aria-label="Monter" disabled={li === 0} onClick={() => patchModule(m.id, (x) => ({ ...x, lessons: reorder(move(x.lessons, li, -1)) }))}><ChevronUp className="h-3.5 w-3.5 disabled:opacity-30" /></button>
                             <button type="button" aria-label="Descendre" disabled={li === m.lessons.length - 1} onClick={() => patchModule(m.id, (x) => ({ ...x, lessons: reorder(move(x.lessons, li, 1)) }))}><ChevronDown className="h-3.5 w-3.5 disabled:opacity-30" /></button>
@@ -377,11 +447,20 @@ export default function AdminFormationEditor() {
                         {editing === l.id && (
                           <LessonForm lesson={l} proposal={proposalMode ? lessonProposal(l) : undefined} onChange={(nl) => patchModule(m.id, (x) => ({ ...x, lessons: x.lessons.map((y) => (y.id === l.id ? nl : y)) }))} />
                         )}
-                      </div>
+                       </>)}
+                      </SortableItem>
                     ))}
-                  </div>
+                    </SortableContext>
+                    )}
+                    </>)}
+                  </SortableItem>
                 );
               })}
+              </SortableContext>
+              <DragOverlay dropAnimation={null}>
+                {dragging && <DragPreview modules={modules} dragging={dragging} />}
+              </DragOverlay>
+              </DndContext>
             </Card>
 
             <div className="flex flex-col gap-6">
