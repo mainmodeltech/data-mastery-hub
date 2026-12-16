@@ -29,7 +29,7 @@ Chaque module peut proposer des travaux : consigne écrite et/ou documents, dél
 | T1 | Type de leçon, réglages, limite de 4, éditeur (sans espace apprenant) | fait (`feat/tp-exercices`) — migration **V57** |
 | T2 | Espace apprenant : ouvrir (départ du délai), consigne, dépôt, retard, redépôt ; progression (un travail obligatoire bloque le module suivant) | fait (`feat/tp-exercices`, empilé sur T1) — migration **V58** |
 | T3 | Correction par le formateur / l'administrateur : file, décision, commentaire, historique | fait (`feat/tp-exercices`) — migration **V59** |
-| T4 | Notifications : e-mail à la correction, rappel J-1, compte dans le résumé quotidien | à faire |
+| T4 | Notifications : e-mail à la correction, rappel J-1, résumé quotidien | fait (`feat/tp-exercices`) — migration **V60** |
 | T5 | Options : règle de certificat, propositions de formateur | à faire |
 
 ## Correction (lot T3)
@@ -38,8 +38,14 @@ Chaque module peut proposer des travaux : consigne écrite et/ou documents, dél
 - Un rendu ne se corrige qu'une fois (« déjà corrigé » sinon) ; le correcteur ne voit jamais un brouillon de reprise.
 - Compteur « Travaux à corriger » au tableau de bord et dans la pastille des sessions ; journal d'audit `ASSIGNMENT_REVIEWED`.
 
+## Notifications (lot T4)
+- **À la correction** : e-mail à l'apprenant (validé ou reprise demandée, avec le commentaire et un lien vers le travail). Transactionnel, sans réglage.
+- **Rappel d'échéance** : un seul e-mail par travail, quand il reste moins de 24 h et que rien n'est rendu. Envoyé de 8 h à 20 h seulement (heure de la plateforme). Pas de rappel si le délai est de 24 h ou moins. Réglage `app.assignments.reminder.mode` (ON par défaut, DRY_RUN, OFF).
+- **Résumé quotidien** (7 h 30) : au formateur de chaque session, les travaux qui attendent (retards, ancienneté). Rien s'il n'y a rien à corriger ; une session sans formateur est confiée aux comptes qui voient toutes les cohortes. Réglage `app.assignments.digest.mode` (ON par défaut, DRY_RUN, OFF).
+- Les messages passent par le répartiteur de canaux : d'autres canaux (WhatsApp) pourront s'ajouter sans toucher à ces règles.
+
 ## Mise en production
-Ne pas partir avec la version du 20 décembre : V57 et la nouvelle valeur d'énumération rendent un retour arrière risqué. À livrer **après** que la production a atteint V56 : serveur d'abord, site ensuite.
+Ne pas partir avec la version du 20 décembre : V57 à V60 et la nouvelle valeur d'énumération rendent un retour arrière risqué. À livrer **après** que la production a atteint V56 : serveur d'abord, site ensuite.
 
 ## Points ouverts
 - **Décidé** : « obligatoire » = **rendu déposé** (et non validé) pour ouvrir le module suivant. Une reprise demandée plus tard n'ôte pas la coche : le module reste ouvert.

@@ -568,6 +568,20 @@ Pour corriger une erreur (nom mal orthographié, mauvaise période, mauvais type
 | P222 | Le **tableau de bord** et la pastille *Sessions* | Un compteur « Travaux à corriger » apparaît et tombe à zéro une fois tout corrigé | ☐ |
 | P223 | Journal d'audit | Une ligne « Travail à rendre corrigé » par décision, avec l'apprenant et le travail | ☐ |
 
+**Travaux à rendre : e-mails** (lot T4 ; boîte de recette ou adresse de redirection configurée sur staging)
+
+| N° | Étape | Résultat attendu | OK |
+|---|---|---|---|
+| P224 | Corriger un travail : **Valider** | L'apprenant reçoit « Travail validé — … » avec le commentaire (s'il y en a) et un bouton vers le travail | ☐ |
+| P225 | Corriger un travail : **Demander une reprise** avec un commentaire | L'apprenant reçoit « Reprise demandée — … » avec le commentaire cité et le bouton « Déposer ma reprise » | ☐ |
+| P226 | Tenter une décision refusée (reprise sans commentaire) | Aucun e-mail n'est envoyé | ☐ |
+| P227 | Ouvrir un travail avec un délai de 3 jours, puis avancer l'échéance à moins de 24 h (base de recette) | À l'heure suivante (entre 8 h et 20 h) l'apprenant reçoit « Il vous reste moins de 24 h » ; aucun second rappel les heures suivantes | ☐ |
+| P228 | Même chose avec un délai de 24 h ou moins | Aucun rappel (le travail vient d'être ouvert) | ☐ |
+| P229 | Travail déjà rendu, ou compte désactivé, échéance proche | Aucun rappel | ☐ |
+| P230 | Avec des travaux en attente, au matin (7 h 30) | Le formateur de la session reçoit « n travaux à corriger » avec le détail par session et le lien vers l'onglet Travaux ; un seul message par jour | ☐ |
+| P231 | Plus rien à corriger | Aucun résumé n'est envoyé | ☐ |
+| P232 | Session sans formateur confié | Le résumé va aux comptes qui voient toutes les cohortes | ☐ |
+
 ### Session : déconnexion après 15 minutes d'inactivité
 
 Pour le personnel **et** les apprenants. Jeton d'accès de 5 minutes, session renouvelée tant que la personne est active, fermée après 15 minutes sans action.
