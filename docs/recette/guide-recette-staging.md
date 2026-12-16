@@ -510,6 +510,19 @@ Pour corriger une erreur (nom mal orthographié, mauvaise période, mauvais type
 | P184 | Se connecter avec un profil **Admissions**, **Finance** ou **Formateur** | Pas de bouton *Modifier* ; l'appel direct à l'API est refusé (403) | ☐ |
 | P185 | *Journal d'audit* | Une ligne « Certificat corrigé » indiquant ce qui a changé (nom, période…) et qui l'a fait | ☐ |
 
+**Réordonner le programme par glisser-déposer** (éditeur de formation, onglet Programme)
+
+| N° | Étape | Résultat attendu | OK |
+|---|---|---|---|
+| P186 | Saisir la poignée ⋮⋮ d'une **leçon** et la glisser au-dessus ou au-dessous d'une autre | La leçon change de place ; le bouton *Enregistrer* devient actif ; après enregistrement et rechargement, l'ordre est conservé | ☐ |
+| P187 | Glisser une leçon sur l'**en-tête d'un autre module** (replié, vide ou non) | La leçon passe à la fin de ce module ; les deux modules affichent le bon nombre d'éléments | ☐ |
+| P188 | Glisser la poignée d'un **module** | Pendant le glisser, tous les modules se replient ; au dépôt le module change de place avec toutes ses leçons | ☐ |
+| P189 | Ouvrir **Modifier** sur une leçon qui a 2 ressources ou plus, glisser une ressource par sa poignée | L'ordre des ressources change ; les champs (nom, lien) restent saisissables et ne démarrent pas de glisser | ☐ |
+| P190 | Au clavier : Tab jusqu'à une poignée, Espace, flèche bas, Espace | L'élément descend d'un cran (Échap annule) ; un lecteur d'écran annonce les déplacements en français | ☐ |
+| P191 | Les boutons ▲▼ de chaque ligne | Fonctionnent comme avant | ☐ |
+| P192 | Sur téléphone, glisser une leçon par sa poignée | Le glisser démarre sans faire défiler la page ; un simple appui n'a aucun effet | ☐ |
+| P193 | Dans une **proposition** de formateur (Mon espace), réordonner modules et leçons | Possible ; déposer une leçon sur un autre module est sans effet (non géré par les propositions) | ☐ |
+
 ### Session : déconnexion après 15 minutes d'inactivité
 
 Pour le personnel **et** les apprenants. Jeton d'accès de 5 minutes, session renouvelée tant que la personne est active, fermée après 15 minutes sans action.

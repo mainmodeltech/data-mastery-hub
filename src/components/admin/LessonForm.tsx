@@ -6,13 +6,18 @@
  *    n'utilise que `videoEmbedUrl`, jamais une adresse construite depuis le lien saisi ;
  *  - quiz : `questionCount`, `passThreshold` (1–100) et `maxAttempts` (vide = illimité) ;
  *    les questions se saisissent dans la banque de questions (leçon déjà enregistrée) ;
- *  - ressources : 30 par leçon au plus, liens http(s).
+ *  - ressources : 30 par leçon au plus, liens http(s), réordonnables par glisser-déposer (poignée) ;
  */
 import { Link } from "react-router-dom";
+import { DndContext, closestCenter, type DragEndEvent, type UniqueIdentifier } from "@dnd-kit/core";
+import { SortableContext, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { Plus, Trash2 } from "lucide-react";
 
 import { Button } from "@/components/shared";
 import { QuizQuestionsEditor } from "@/components/admin/QuizQuestionsEditor";
+import { SortableItem } from "@/components/admin/sortable";
+import { sortableAccessibility, useSortableSensors } from "@/components/admin/sortableConfig";
+import { moveById } from "@/lib/reorder";
 import type { QuizQuestionEdit } from "@/types/authoring.type";
 import {
   LESSON_STATUS_LABELS, LESSON_TYPE_LABELS,
@@ -47,6 +52,11 @@ export function LessonForm({ lesson, onChange, proposal }: { lesson: Lesson; onC
   const setQuiz = (patch: Partial<NonNullable<Lesson["quiz"]>>) =>
     set("quiz", { questionCount: 10, passThreshold: 70, maxAttempts: 3, ...lesson.quiz, ...patch });
 
+  const sensors = useSortableSensors();
+  const resourceLabel = (id: UniqueIdentifier) => lesson.resources.find((r) => r.id === id)?.name || "ressource";
+  const onResourceDragEnd = ({ active, over }: DragEndEvent) => {
+    if (over && active.id !== over.id) set("resources", moveById(lesson.resources, String(active.id), String(over.id)));
+  };
   const setResource = (id: string, patch: Partial<LessonResource>) =>
     set("resources", lesson.resources.map((r) => (r.id === id ? { ...r, ...patch } : r)));
 
@@ -175,8 +185,14 @@ export function LessonForm({ lesson, onChange, proposal }: { lesson: Lesson; onC
             <Plus className="h-4 w-4" /> Ajouter une ressource
           </Button>
         </div>
-        {lesson.resources.map((r) => (
-          <div key={r.id} className="grid gap-2 rounded-[10px] border border-[#E7E0D4] p-3 sm:grid-cols-[minmax(0,1.2fr)_110px_minmax(0,1.6fr)_auto]">
+        <DndContext sensors={sensors} collisionDetection={closestCenter} accessibility={sortableAccessibility(resourceLabel)} onDragEnd={onResourceDragEnd}>
+        <SortableContext items={lesson.resources.map((r) => r.id)} strategy={verticalListSortingStrategy}>
+        {lesson.resources.map((r, ri) => (
+          <SortableItem key={r.id} id={r.id} data={{ type: "resource" }} handleLabel={`Déplacer la ressource ${r.name || ri + 1}`} className="rounded-[10px] border border-[#E7E0D4] bg-white p-3">
+           {({ handle }) => (
+            <div className="flex items-start gap-2">
+              {handle}
+              <div className="grid min-w-0 flex-1 gap-2 sm:grid-cols-[minmax(0,1.2fr)_110px_minmax(0,1.6fr)_auto]">
             <input aria-label="Nom de la ressource" placeholder="Nom (ex. Support du module 1)" className={fieldClass} value={r.name} onChange={(e) => setResource(r.id, { name: e.target.value })} />
             <select aria-label="Type de fichier" className={fieldClass} value={FILE_TYPES.includes(r.fileType) ? r.fileType : "LIEN"} onChange={(e) => setResource(r.id, { fileType: e.target.value })}>
               {FILE_TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
@@ -193,8 +209,13 @@ export function LessonForm({ lesson, onChange, proposal }: { lesson: Lesson; onC
               <input type="checkbox" className="h-4 w-4 accent-[#1A3A5B]" checked={!!r.lockedUntilQuiz} onChange={(e) => setResource(r.id, { lockedUntilQuiz: e.target.checked })} />
               Débloquer seulement après la réussite du quiz du module
             </label>
-          </div>
+              </div>
+            </div>
+           )}
+          </SortableItem>
         ))}
+        </SortableContext>
+        </DndContext>
       </div>
 
       {proposal && lesson.type === "QUIZ" && (
