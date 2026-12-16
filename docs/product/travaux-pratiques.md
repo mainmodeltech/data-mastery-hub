@@ -1,0 +1,41 @@
+# Travaux à rendre (TP, exercices, pratiques)
+
+Chantier ouvert le 16 décembre 2026. Ce document garde les décisions du PO et le découpage en lots ; l'état d'avancement est en fin de page.
+
+## Besoin
+Chaque module peut proposer des travaux : consigne écrite et/ou documents, délai pour les faire, dépôt du résultat par l'apprenant, puis appréciation du formateur ou de l'administrateur (ou différée à la séance live).
+
+## Décisions du PO
+| Sujet | Décision |
+|---|---|
+| Nombre | 0 à **4** travaux par module (contrôlé par le serveur, brouillons compris) |
+| Nom | TP, Exercice ou Pratique : seul le libellé change |
+| Délai | en heures ou en jours, compté **à partir de la première ouverture** par l'apprenant (tant qu'il n'a pas ouvert, il ne démarre pas) ; facultatif (sans échéance) |
+| Obligation | par travail : **obligatoire** (à rendre pour ouvrir le module suivant) ou **facultatif** (ne bloque jamais) |
+| Retard | un rendu en retard est accepté mais marqué « en retard » |
+| Correction | un **commentaire** et une **décision** (validé / à reprendre), **sans note** |
+| Redépôt | autorisé après une demande de reprise ; l'historique est conservé |
+
+## Conception retenue
+- Le travail est une **leçon de type `ASSIGNMENT`** : il se place, se réordonne et se publie comme les autres leçons. Ses réglages vivent sur la leçon (colonnes `assignment_*`, comme les réglages du quiz) ; sa consigne est la description de la leçon, ses documents sont les ressources de la leçon.
+- Règles du type regroupées dans `AssignmentRules` (validation, limite par module, recopie) : l'enregistrement du programme n'en connaît pas le détail.
+- Les dépôts (lot T2) auront leurs propres tables : un rendu par apprenant et par travail, fichiers en stockage **privé** (dossier `assignments/`, clés aléatoires, extensions autorisées, taille et nombre limités, liens signés de 15 minutes), commentaires de correction en ajout seul. Le projet final existant (`FinalProjectService`) n'est pas touché.
+- Sécurité : accès apprenant via `LearnerAccess.requireAccess` (couvre aussi la suspension pour impayé) ; un programme verrouillé ne livre ni consigne ni documents ; correction réservée à `SESSIONS_TRACK`, réglages à `PROGRAM_MANAGE` ; routes déclarées dans `AdminAccessRules` ; action d'audit dédiée.
+
+## Lots
+| Lot | Contenu | État |
+|---|---|---|
+| D1 | Glisser-déposer des modules, leçons et ressources dans l'éditeur | fait (`feat/dnd-programme`) |
+| T1 | Type de leçon, réglages, limite de 4, éditeur (sans espace apprenant) | fait (`feat/tp-exercices`) — migration **V57** |
+| T2 | Espace apprenant : ouvrir (départ du délai), consigne, dépôt, retard, redépôt ; progression (un travail obligatoire bloque le module suivant) | à faire |
+| T3 | Correction par le formateur / l'administrateur : file, décision, commentaire, historique | à faire |
+| T4 | Notifications : e-mail à la correction, rappel J-1, compte dans le résumé quotidien | à faire |
+| T5 | Options : règle de certificat, propositions de formateur | à faire |
+
+## Mise en production
+Ne pas partir avec la version du 20 décembre : V57 et la nouvelle valeur d'énumération rendent un retour arrière risqué. À livrer **après** que la production a atteint V56 : serveur d'abord, site ensuite.
+
+## Points ouverts
+- « Obligatoire » = **rendu déposé** (et non validé) pour ouvrir le module suivant : à confirmer avec le PO avant le lot T2.
+- Tant que T2 n'est pas livré, les travaux sont **invisibles des apprenants** et ne comptent ni dans la progression, ni dans le déblocage séquentiel, ni dans le certificat (`CourseContentAssembler.LEARNER_SEES_ASSIGNMENTS`, requête `findAllTrackedByBootcampIds`).
+- Les propositions de formateur ne créent ni ne règlent de travaux (lot T5) ; les réglages d'un travail en ligne y sont en lecture seule.

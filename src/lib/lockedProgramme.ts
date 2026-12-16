@@ -5,7 +5,7 @@
  * Le serveur ne livre rien d'autre que la structure ; ces fonctions ne font que l'afficher.
  */
 
-export type LockedLessonType = "VIDEO" | "RESOURCE" | "LIVE" | "QUIZ";
+export type LockedLessonType = "VIDEO" | "RESOURCE" | "LIVE" | "QUIZ" | "ASSIGNMENT";
 
 export interface LockedLessonLike {
   type: LockedLessonType;
@@ -20,6 +20,7 @@ const TYPE_LABEL: Record<LockedLessonType, string> = {
   RESOURCE: "Ressources",
   LIVE: "Live",
   QUIZ: "Quiz",
+  ASSIGNMENT: "Travail à rendre",
 };
 
 export function lessonTypeLabel(type: LockedLessonType): string {

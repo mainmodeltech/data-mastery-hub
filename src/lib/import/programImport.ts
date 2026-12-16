@@ -17,7 +17,7 @@ export interface ParsedLesson {
 export interface ParsedProgram { lessons: ParsedLesson[]; errors: ImportError[] }
 
 const TYPES: Record<string, LessonType> = { video: "VIDEO", ressource: "RESOURCE", live: "LIVE", quiz: "QUIZ" };
-const TYPE_LABEL: Record<LessonType, string> = { VIDEO: "Vidéo", RESOURCE: "Ressource", LIVE: "Live", QUIZ: "Quiz" };
+const TYPE_LABEL: Record<LessonType, string> = { VIDEO: "Vidéo", RESOURCE: "Ressource", LIVE: "Live", QUIZ: "Quiz", ASSIGNMENT: "Travail à rendre" };
 export const lessonTypeLabel = (t: LessonType) => TYPE_LABEL[t];
 
 const norm = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
