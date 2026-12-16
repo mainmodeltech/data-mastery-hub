@@ -92,6 +92,8 @@ export interface CertificateRules {
   quizPassPercent: number;
   livePresencePercent: number;
   finalProjectValidated: boolean;
+  /** Les travaux obligatoires doivent être validés par l'équipe (pas seulement rendus) pour obtenir le certificat. */
+  assignmentsValidated?: boolean;
   template: string;
 }
 

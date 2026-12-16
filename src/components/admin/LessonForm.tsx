@@ -59,8 +59,12 @@ export function LessonForm({ lesson, onChange, proposal, otherAssignments = 0 }:
 
   const assignment = lesson.assignment ?? defaultAssignment();
   const setAssignment = (patch: Partial<AssignmentSettings>) => set("assignment", { ...assignment, ...patch });
-  /** Les propositions de formateur ne créent ni ne règlent de travaux (v1) : les réglages en ligne y sont en lecture seule. */
-  const lockAssignments = !!proposal;
+  /**
+   * Dans une proposition, un formateur peut proposer un NOUVEAU travail (brouillon, relu par la pédagogie) ; un travail déjà en ligne
+   * a des apprenants en cours : ses réglages et son type ne se changent pas par proposition (le serveur le refuse aussi).
+   */
+  const online = !!proposal && isSaved(lesson.id);
+  const lockAssignments = online;
 
   const setQuiz = (patch: Partial<NonNullable<Lesson["quiz"]>>) =>
     set("quiz", { questionCount: 10, passThreshold: 70, maxAttempts: 3, ...lesson.quiz, ...patch });
@@ -81,9 +85,9 @@ export function LessonForm({ lesson, onChange, proposal, otherAssignments = 0 }:
       </label>
       <label className={labelClass}>
         Type
-        <select className={fieldClass} value={lesson.type} onChange={(e) => changeType(e.target.value as LessonType)}>
+        <select className={fieldClass} value={lesson.type} disabled={online && lesson.type === "ASSIGNMENT"} onChange={(e) => changeType(e.target.value as LessonType)}>
           {(Object.keys(LESSON_TYPE_LABELS) as LessonType[]).map((t) => (
-            <option key={t} value={t} disabled={t === "ASSIGNMENT" && lesson.type !== "ASSIGNMENT" && (!!proposal || otherAssignments >= MAX_ASSIGNMENTS_PER_MODULE)}>
+            <option key={t} value={t} disabled={t === "ASSIGNMENT" && lesson.type !== "ASSIGNMENT" && (online || otherAssignments >= MAX_ASSIGNMENTS_PER_MODULE)}>
               {LESSON_TYPE_LABELS[t]}
             </option>
           ))}
@@ -192,7 +196,7 @@ export function LessonForm({ lesson, onChange, proposal, otherAssignments = 0 }:
           </label>
           <p className="text-xs text-ink-secondary sm:col-span-2">
             La consigne se rédige dans la description ci-dessous ; ajoutez les documents utiles dans les ressources.
-            {lockAssignments && " Ces réglages se modifient hors proposition (non gérés par les propositions pour l'instant)."}
+            {lockAssignments && " Ce travail est déjà en ligne : ses réglages se modifient hors proposition."}
           </p>
         </fieldset>
       )}

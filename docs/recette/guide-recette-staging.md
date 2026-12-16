@@ -582,6 +582,22 @@ Pour corriger une erreur (nom mal orthographié, mauvaise période, mauvais type
 | P231 | Plus rien à corriger | Aucun résumé n'est envoyé | ☐ |
 | P232 | Session sans formateur confié | Le résumé va aux comptes qui voient toutes les cohortes | ☐ |
 
+#### Travaux : règle de certificat et propositions de formateur
+
+| # | Étapes | Résultat attendu | OK / KO |
+|---|--------|------------------|---------|
+| P233 | Éditeur du programme, bloc Certificat : repérer la case « Travaux obligatoires validés par le formateur » | Décochée par défaut sur une formation existante ; enregistrer puis recharger conserve le choix | ☐ |
+| P234 | Case décochée : un apprenant rend son travail obligatoire (le reste des conditions est rempli) | Le certificat passe « à valider » sans attendre la correction | ☐ |
+| P235 | Case cochée : même situation, travail rendu mais pas corrigé | Condition « Travaux validés » à 0 / 1 sur l'espace Évaluations de l'apprenant ; pas de certificat | ☐ |
+| P236 | Case cochée : le formateur demande une reprise | La condition reste non remplie ; le suivi ne propose pas de certificat | ☐ |
+| P237 | Case cochée : l'apprenant redépose, le formateur valide | Condition à 1 / 1, certificat « à valider » aussitôt | ☐ |
+| P238 | Case cochée : un travail facultatif est rendu ou non | Il n'entre jamais dans le compte « Travaux validés » | ☐ |
+| P239 | Connecté en formateur, proposer une modification d'un programme : ajouter un travail à rendre (genre, délai, obligatoire) | Accepté ; la proposition montre « Travail à rendre », le genre, le délai et le caractère obligatoire | ☐ |
+| P240 | Soumettre, puis approuver côté pédagogie | Le travail apparaît dans le programme en brouillon, réglages conservés ; la pédagogie le publie | ☐ |
+| P241 | Dans une proposition, ouvrir un travail déjà en ligne | Type et réglages grisés avec la mention « déjà en ligne » ; le titre et la consigne restent modifiables | ☐ |
+| P242 | Dans une proposition, convertir une leçon en ligne en « Travail à rendre » | Option indisponible ; réponse du serveur « seule une nouvelle leçon peut être un travail à rendre » si forcé | ☐ |
+| P243 | Dans une proposition, ajouter un 5e travail dans un même module | Refusé : 4 travaux au maximum par module | ☐ |
+
 ### Session : déconnexion après 15 minutes d'inactivité
 
 Pour le personnel **et** les apprenants. Jeton d'accès de 5 minutes, session renouvelée tant que la personne est active, fermée après 15 minutes sans action.

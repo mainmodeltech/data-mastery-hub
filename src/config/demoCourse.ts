@@ -119,6 +119,7 @@ export function buildDemoContent(formationId: string = DEMO_FORMATION_ID, title 
       quizPassPercent: 70,
       livePresencePercent: 75,
       finalProjectValidated: true,
+      assignmentsValidated: false,
       template: "Standard co-signé",
     },
     modules: buildModules(),

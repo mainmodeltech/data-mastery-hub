@@ -83,3 +83,28 @@ test("questions : modifiée et ajoutée ; nouvelle leçon quiz résumée par son
   assert.equal(d[0].changes.find((c) => c.label === "Questions")?.after, "1");
   assert.equal(d[1].changes[0].after, "Q1 reformulée ?");
 });
+
+test("un nouveau travail à rendre est décrit avec son genre, son délai et son caractère obligatoire", () => {
+  const mods = liveModules();
+  mods[0].lessons.push(lesson("new-1", {
+    type: "ASSIGNMENT", status: "DRAFT", assignment: { kind: "PRATIQUE", dueAmount: 3, dueUnit: "DAYS", required: true },
+  }));
+  const d = diffProposal(body(liveModules(), liveBanks()), body(mods, liveBanks()));
+  const added = d.find((e) => e.kind === "added" && e.scope === "lesson");
+  assert.ok(added);
+  const byLabel = Object.fromEntries(added.changes.map((c) => [c.label, c.after]));
+  assert.equal(byLabel["Type"], "Travail à rendre");
+  assert.equal(byLabel["Genre du travail"], "Pratique");
+  assert.equal(byLabel["Délai du travail"], "3 jours");
+  assert.equal(byLabel["Travail obligatoire"], "Oui");
+  assert.ok(hasNewLessons(d));
+});
+
+test("un travail en ligne dont seul le texte change ne montre pas de réglage modifié", () => {
+  const settings = { kind: "TP", dueAmount: null, dueUnit: null, required: false };
+  const live = [{ id: "m1", order: 1, title: "Module 1", lessons: [lesson("t1", { type: "ASSIGNMENT", assignment: settings })] }];
+  const prop = [{ id: "m1", order: 1, title: "Module 1", lessons: [lesson("t1", { type: "ASSIGNMENT", assignment: { ...settings }, description: "Consigne précisée" })] }];
+  const d = diffProposal(body(live), body(prop));
+  assert.equal(d.length, 1);
+  assert.deepEqual(d[0].changes.map((c) => c.label), ["Description"]);
+});

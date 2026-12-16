@@ -527,6 +527,14 @@ export default function AdminFormationEditor() {
                       onChange={(e) => { setRules({ ...rules, finalProjectValidated: e.target.checked }); setDirty(true); }} />
                   </label>
                   <label className="flex items-center justify-between gap-3 text-sm">
+                    <span className="flex flex-col">
+                      Travaux obligatoires validés par le formateur
+                      <span className="text-xs font-normal text-ink-secondary">Sinon, un travail obligatoire rendu suffit.</span>
+                    </span>
+                    <input type="checkbox" className="h-[18px] w-[18px] accent-[#1A3A5B]" checked={!!rules.assignmentsValidated}
+                      onChange={(e) => { setRules({ ...rules, assignmentsValidated: e.target.checked }); setDirty(true); }} />
+                  </label>
+                  <label className="flex items-center justify-between gap-3 text-sm">
                     Modèle
                     <input
                       className="w-40 rounded-[10px] border border-[#D6CEC0] bg-white px-2 py-1.5 text-sm"

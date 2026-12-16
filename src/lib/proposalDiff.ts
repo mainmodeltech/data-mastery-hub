@@ -5,6 +5,7 @@
  * Les éléments retirés ne sont pas listés : le serveur les refuse (rien ne se supprime dans une proposition).
  */
 import type { CourseModule, Lesson, LessonResource } from "@/types/course.type";
+import { dueLabel } from "./assignment.ts";
 import type { QuizQuestionEdit } from "@/types/authoring.type";
 import type { ProposalBody, QuizBankDraft } from "@/types/proposal.type";
 
@@ -26,7 +27,8 @@ export interface DiffEntry {
   changes: FieldChange[];
 }
 
-const TYPE_LABELS: Record<string, string> = { VIDEO: "Vidéo", RESOURCE: "Ressource", LIVE: "Live", QUIZ: "Quiz" };
+const TYPE_LABELS: Record<string, string> = { VIDEO: "Vidéo", RESOURCE: "Ressource", LIVE: "Live", QUIZ: "Quiz", ASSIGNMENT: "Travail à rendre" };
+const KIND_LABELS: Record<string, string> = { TP: "TP", EXERCICE: "Exercice", PRATIQUE: "Pratique" };
 const STATUS_LABELS: Record<string, string> = { PUBLISHED: "Publié", SCHEDULED: "Programmé", DRAFT: "Brouillon" };
 const EMPTY = "—";
 
@@ -67,6 +69,9 @@ const LESSON_FIELDS: Getter<Lesson>[] = [
   ["Lien du live", (l) => text(l.liveUrl)],
   ["Questions tirées", (l) => text(l.quiz?.questionCount)],
   ["Seuil de réussite (%)", (l) => text(l.quiz?.passThreshold)],
+  ["Genre du travail", (l) => (l.type === "ASSIGNMENT" ? text(KIND_LABELS[l.assignment?.kind ?? "TP"]) : EMPTY)],
+  ["Délai du travail", (l) => (l.type === "ASSIGNMENT" ? dueLabel(l.assignment) : EMPTY)],
+  ["Travail obligatoire", (l) => (l.type === "ASSIGNMENT" ? (l.assignment?.required ? "Oui" : "Non") : EMPTY)],
   ["Tentatives max", (l) => (l.type === "QUIZ" ? (l.quiz?.maxAttempts ? String(l.quiz.maxAttempts) : "Illimitées") : EMPTY)],
 ];
 
