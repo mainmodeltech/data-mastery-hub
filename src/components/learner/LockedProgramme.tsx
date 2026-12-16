@@ -5,7 +5,7 @@
  */
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { ChevronDown, CircleHelp, FileText, Lock, Play, Radio } from "lucide-react";
+import { ChevronDown, CircleHelp, ClipboardCheck, FileText, Lock, Play, Radio } from "lucide-react";
 
 import { Card } from "@/components/shared";
 import { LearnerShell } from "@/components/learner/LearnerShell";
@@ -17,6 +17,7 @@ import { cn } from "@/lib/utils";
 function TypeIcon({ lesson }: { lesson: Lesson }) {
   const cls = "h-4 w-4 shrink-0 text-ink-secondary";
   if (lesson.type === "QUIZ") return <CircleHelp className={cls} aria-hidden />;
+  if (lesson.type === "ASSIGNMENT") return <ClipboardCheck className={cls} aria-hidden />;
   if (lesson.type === "RESOURCE") return <FileText className={cls} aria-hidden />;
   if (lesson.type === "LIVE") return <Radio className={cls} aria-hidden />;
   return <Play className={cls} aria-hidden />;

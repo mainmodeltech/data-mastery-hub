@@ -22,12 +22,15 @@ import { ResourceLink } from "@/components/learner/ResourceLink";
 import { ProgrammePanel } from "@/components/learner/ProgrammePanel";
 import { LockedProgramme } from "@/components/learner/LockedProgramme";
 import { LessonQuestions } from "@/components/learner/LessonQuestions";
+import { AssignmentPanel } from "@/components/learner/AssignmentPanel";
+import { useAssignment } from "@/hooks/useAssignment";
 import { useLearnerCourse, useSetLessonProgress } from "@/hooks/useCourse";
 import { accessMessage } from "@/lib/accessErrors";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { useToast } from "@/hooks/use-toast";
 import { buildCourseView, findResumeLessonId, lessonLabel, lessonTitleWithoutLabel } from "@/lib/course";
-import { formatDuration, type Lesson, type LessonResource } from "@/types/course.type";
+import { assignmentSummary } from "@/lib/assignment";
+import { ASSIGNMENT_KIND_LABELS, formatDuration, type Lesson, type LessonResource } from "@/types/course.type";
 
 const FILE_COLORS: Record<string, string> = { PDF: "#9A2E06", XLSX: "#1F6B4F", PBIX: "#8A5A00" };
 
@@ -258,6 +261,19 @@ function LessonBody({ lesson, formationId, formationTitle, onProgress, onEnded, 
     );
   }
 
+  if (lesson.type === "ASSIGNMENT") {
+    return preview ? (
+      <Card radius="stat" variant="sand" className="flex flex-col gap-2 p-8">
+        <p className="font-heading text-lg font-bold text-navy">Travail à rendre</p>
+        <p className="text-sm text-ink-secondary">
+          {assignmentSummary(lesson.assignment, ASSIGNMENT_KIND_LABELS)}. L'apprenant l'ouvre, y dépose ses fichiers et le rend ici ; rien de tout cela n'est actif dans l'aperçu.
+        </p>
+      </Card>
+    ) : (
+      <AssignmentPanel lesson={lesson} formationId={formationId} />
+    );
+  }
+
   const info: Record<string, { title: string; text: string }> = {
     QUIZ: { title: "Quiz", text: lesson.quiz ? `${lesson.quiz.questionCount} questions · ${lesson.quiz.passThreshold} % requis pour valider.` : "Ce quiz se passe depuis vos évaluations." },
     LIVE: { title: "Session en direct", text: lesson.liveAt ? `Prévue le ${new Date(lesson.liveAt).toLocaleString("fr-FR", { dateStyle: "full", timeStyle: "short" })}.` : "Date à venir." },
@@ -301,6 +317,10 @@ export default function CoursePlayer({ preview = false }: { preview?: boolean })
   const basePath = preview ? `/admin/formations/${formationId}/apercu` : `/espace/formations/${formationId}`;
   const exitPath = preview ? `/admin/formations/${formationId}` : "/espace";
   const view = useMemo(() => (course ? buildCourseView(course.content, course.progress) : null), [course]);
+  // Consignes d'un travail : affichées une fois le travail ouvert (confort de lecture ; le serveur ne les cache pas)
+  const isAssignment = !preview && !!course && course.content.modules.some((m) => m.lessons.some((l) => l.id === lessonId && l.type === "ASSIGNMENT"));
+  const assignment = useAssignment(lessonId, isAssignment && !course?.locked);
+  const instructionsHidden = isAssignment && (assignment.data?.status ?? "NOT_STARTED") === "NOT_STARTED";
 
   if (isLoading) {
     return <div className="flex min-h-screen items-center justify-center"><Loader2 className="h-6 w-6 animate-spin text-ink-secondary" /></div>;
@@ -386,7 +406,8 @@ export default function CoursePlayer({ preview = false }: { preview?: boolean })
             shape="rounded"
             size="sm"
             aria-pressed={isDone}
-            disabled={preview}
+            disabled={preview || lesson.type === "ASSIGNMENT"}
+            title={lesson.type === "ASSIGNMENT" ? "Un travail est terminé quand vous le rendez." : undefined}
             onClick={() => save(!isDone, position)}
           >
             <Check className="h-4 w-4" /> {isDone ? "Terminée" : "Marquer comme terminée"}
@@ -417,7 +438,10 @@ export default function CoursePlayer({ preview = false }: { preview?: boolean })
         ))}
       </div>
       <div>
-        {tab === "resources" &&
+        {instructionsHidden && (tab === "resources" || tab === "description") && (
+          <p className="text-sm text-ink-secondary">Les consignes et les ressources s'affichent dès que vous commencez le travail.</p>
+        )}
+        {!(instructionsHidden && (tab === "resources" || tab === "description")) && tab === "resources" &&
           (resources.length === 0 ? (
             <p className="text-sm text-ink-secondary">Aucune ressource pour cette leçon.</p>
           ) : (
@@ -425,7 +449,7 @@ export default function CoursePlayer({ preview = false }: { preview?: boolean })
               <ResourceRow key={r.id} r={r} locked={!!r.lockedUntilQuiz} />
             ))
           ))}
-        {tab === "description" && (
+        {!instructionsHidden && tab === "description" && (
           <p className="text-sm leading-relaxed text-ink-secondary">{lesson.description ?? "Pas de description pour cette leçon."}</p>
         )}
         {tab === "notes" && (preview ? <PreviewOnly what="Les notes personnelles" /> : <Notes lessonId={lesson.id} />)}
@@ -543,11 +567,12 @@ export default function CoursePlayer({ preview = false }: { preview?: boolean })
           variant="primary"
           shape="rounded"
           onClick={() => {
-            save(true, position);
+            // Un travail est terminé quand il est rendu, pas en passant à la suite
+            if (lesson.type !== "ASSIGNMENT") save(true, position);
             goTo(next);
           }}
         >
-          Terminer et suivant
+          {lesson.type === "ASSIGNMENT" ? "Leçon suivante" : "Terminer et suivant"}
         </Button>
       </div>
     </div>

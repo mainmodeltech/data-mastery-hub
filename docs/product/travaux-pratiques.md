@@ -27,7 +27,7 @@ Chaque module peut proposer des travaux : consigne écrite et/ou documents, dél
 |---|---|---|
 | D1 | Glisser-déposer des modules, leçons et ressources dans l'éditeur | fait (`feat/dnd-programme`) |
 | T1 | Type de leçon, réglages, limite de 4, éditeur (sans espace apprenant) | fait (`feat/tp-exercices`) — migration **V57** |
-| T2 | Espace apprenant : ouvrir (départ du délai), consigne, dépôt, retard, redépôt ; progression (un travail obligatoire bloque le module suivant) | à faire |
+| T2 | Espace apprenant : ouvrir (départ du délai), consigne, dépôt, retard, redépôt ; progression (un travail obligatoire bloque le module suivant) | fait (`feat/tp-exercices`, empilé sur T1) — migration **V58** |
 | T3 | Correction par le formateur / l'administrateur : file, décision, commentaire, historique | à faire |
 | T4 | Notifications : e-mail à la correction, rappel J-1, compte dans le résumé quotidien | à faire |
 | T5 | Options : règle de certificat, propositions de formateur | à faire |
@@ -36,6 +36,8 @@ Chaque module peut proposer des travaux : consigne écrite et/ou documents, dél
 Ne pas partir avec la version du 20 décembre : V57 et la nouvelle valeur d'énumération rendent un retour arrière risqué. À livrer **après** que la production a atteint V56 : serveur d'abord, site ensuite.
 
 ## Points ouverts
-- « Obligatoire » = **rendu déposé** (et non validé) pour ouvrir le module suivant : à confirmer avec le PO avant le lot T2.
-- Tant que T2 n'est pas livré, les travaux sont **invisibles des apprenants** et ne comptent ni dans la progression, ni dans le déblocage séquentiel, ni dans le certificat (`CourseContentAssembler.LEARNER_SEES_ASSIGNMENTS`, requête `findAllTrackedByBootcampIds`).
+- **Décidé** : « obligatoire » = **rendu déposé** (et non validé) pour ouvrir le module suivant. Une reprise demandée plus tard n'ôte pas la coche : le module reste ouvert.
+- Un travail **facultatif** ne compte ni dans le déblocage, ni dans le pourcentage, ni dans le certificat (`CourseLesson.countsForProgress`, requête `findAllTrackedByBootcampIds`). Un module qui ne contient que des travaux facultatifs garde sa place dans l'ordre du programme.
+- Un travail ne se déclare pas terminé par l'écran de progression générique (refus 403) : il se termine en étant rendu.
+- Convertir en travail une leçon déjà suivie par des apprenants conserve leur ancienne coche : à éviter sur un cours en ligne.
 - Les propositions de formateur ne créent ni ne règlent de travaux (lot T5) ; les réglages d'un travail en ligne y sont en lecture seule.

@@ -1,3 +1,4 @@
+import { countsForProgress } from "@/lib/assignment";
 import type { CourseContent, CourseModule, Lesson, LessonProgress } from "@/types/course.type";
 
 export type LessonState = "done" | "current" | "todo" | "locked";
@@ -30,13 +31,15 @@ export function buildCourseView(content: CourseContent, progress: LessonProgress
     let previousComplete = true;
     for (const m of content.modules) {
       if (!previousComplete) lockedModules.add(m.id);
-      const required = m.lessons.filter((l) => l.status !== "DRAFT");
+      // Un travail facultatif ne bloque jamais ; un travail obligatoire se rend (déposé, pas forcément validé)
+      const required = m.lessons.filter((l) => l.status !== "DRAFT" && countsForProgress(l));
       previousComplete = previousComplete && required.every((l) => completed.has(l.id));
     }
   }
 
-  const doneCount = lessons.filter((l) => completed.has(l.lesson.id)).length;
-  const totalCount = lessons.length;
+  const counted = lessons.filter((l) => countsForProgress(l.lesson));
+  const doneCount = counted.filter((l) => completed.has(l.lesson.id)).length;
+  const totalCount = counted.length;
   return {
     completed,
     positions,

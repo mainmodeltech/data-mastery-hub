@@ -4,7 +4,7 @@
  */
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { Check, ChevronDown, CircleHelp, Lock, Play, Radio, FileText } from "lucide-react";
+import { Check, ChevronDown, CircleHelp, ClipboardCheck, Lock, Play, Radio, FileText } from "lucide-react";
 
 import { ProgressBar } from "@/components/shared";
 import type { CourseContent, Lesson } from "@/types/course.type";
@@ -16,6 +16,7 @@ function TypeIcon({ lesson }: { lesson: Lesson }) {
   if (lesson.type === "QUIZ") return <CircleHelp className={cls} />;
   if (lesson.type === "RESOURCE") return <FileText className={cls} />;
   if (lesson.type === "LIVE") return <Radio className={cls} />;
+  if (lesson.type === "ASSIGNMENT") return <ClipboardCheck className={cls} />;
   return <Play className={cls} />;
 }
 
