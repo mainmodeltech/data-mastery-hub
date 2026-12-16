@@ -14,7 +14,10 @@
  * src/config/demoCourse.ts et l'UI affiche un bandeau « données de démonstration ».
  */
 
-export type LessonType = "VIDEO" | "RESOURCE" | "LIVE" | "QUIZ";
+export type LessonType = "VIDEO" | "RESOURCE" | "LIVE" | "QUIZ" | "ASSIGNMENT";
+/** Libellé d'un travail à rendre : seul le nom change pour l'apprenant. */
+export type AssignmentKind = "TP" | "EXERCICE" | "PRATIQUE";
+export type AssignmentDueUnit = "HOURS" | "DAYS";
 export type LessonStatus = "PUBLISHED" | "SCHEDULED" | "DRAFT";
 
 export interface LessonResource {
@@ -36,6 +39,16 @@ export interface QuizSettings {
   maxAttempts: number | null;
 }
 
+/** Réglages d'une leçon ASSIGNMENT (travail à rendre). */
+export interface AssignmentSettings {
+  kind: AssignmentKind;
+  /** Délai à partir de la première ouverture par l'apprenant ; null (avec l'unité) = sans échéance */
+  dueAmount: number | null;
+  dueUnit: AssignmentDueUnit | null;
+  /** true = à rendre pour ouvrir le module suivant ; false = facultatif, ne bloque jamais */
+  required: boolean;
+}
+
 export interface Lesson {
   id: string;
   order: number;
@@ -55,6 +68,8 @@ export interface Lesson {
   liveAt?: string | null;
   liveUrl?: string | null;
   quiz?: QuizSettings | null;
+  /** Seulement pour le type ASSIGNMENT */
+  assignment?: AssignmentSettings | null;
   /** Propositions : identifiant stable d'une leçon NOUVELLE (sans id en ligne). Ignoré par le PUT du contenu. */
   clientKey?: string;
   resources: LessonResource[];
@@ -180,6 +195,13 @@ export const LESSON_TYPE_LABELS: Record<LessonType, string> = {
   RESOURCE: "Ressource",
   LIVE: "Live",
   QUIZ: "Quiz",
+  ASSIGNMENT: "Travail à rendre",
+};
+
+export const ASSIGNMENT_KIND_LABELS: Record<AssignmentKind, string> = {
+  TP: "TP",
+  EXERCICE: "Exercice",
+  PRATIQUE: "Pratique",
 };
 
 export const LESSON_STATUS_LABELS: Record<LessonStatus, string> = {

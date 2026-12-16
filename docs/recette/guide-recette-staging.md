@@ -523,6 +523,18 @@ Pour corriger une erreur (nom mal orthographié, mauvaise période, mauvais type
 | P192 | Sur téléphone, glisser une leçon par sa poignée | Le glisser démarre sans faire défiler la page ; un simple appui n'a aucun effet | ☐ |
 | P193 | Dans une **proposition** de formateur (Mon espace), réordonner modules et leçons | Possible ; déposer une leçon sur un autre module est sans effet (non géré par les propositions) | ☐ |
 
+**Travaux à rendre : réglages dans le programme** (lot T1 ; les apprenants ne les voient pas encore)
+
+| N° | Étape | Résultat attendu | OK |
+|---|---|---|---|
+| P194 | Dans l'éditeur, changer le **type** d'une leçon en *Travail à rendre* | Un cadre *Travail à rendre* apparaît : nom (TP / Exercice / Pratique), délai, case *Obligatoire* ; la ligne affiche « TP · Sans échéance · facultatif » | ☐ |
+| P195 | Régler 3 jours, cocher *Obligatoire*, enregistrer, recharger | La ligne affiche « TP · 3 jours · obligatoire » ; les réglages sont conservés | ☐ |
+| P196 | Saisir une durée sans unité, ou 721 heures, ou 181 jours | Refus clair avant l'envoi (et le serveur refuse aussi) | ☐ |
+| P197 | Créer 4 travaux dans un même module, puis ouvrir une 5e leçon | Le type *Travail à rendre* n'est plus proposé ; le serveur refuse aussi un 5e | ☐ |
+| P198 | Remettre la leçon en *Vidéo* et enregistrer | Les réglages du travail disparaissent | ☐ |
+| P199 | Ouvrir l'**aperçu apprenant** et le cours d'un apprenant | Le travail n'y figure pas ; il ne bloque ni le module suivant ni la progression | ☐ |
+| P200 | Dans une **proposition** de formateur | Le type *Travail à rendre* n'est pas proposé ; les réglages d'un travail en ligne sont en lecture seule | ☐ |
+
 ### Session : déconnexion après 15 minutes d'inactivité
 
 Pour le personnel **et** les apprenants. Jeton d'accès de 5 minutes, session renouvelée tant que la personne est active, fermée après 15 minutes sans action.

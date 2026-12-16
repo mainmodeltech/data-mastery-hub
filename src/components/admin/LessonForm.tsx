@@ -7,6 +7,8 @@
  *  - quiz : `questionCount`, `passThreshold` (1–100) et `maxAttempts` (vide = illimité) ;
  *    les questions se saisissent dans la banque de questions (leçon déjà enregistrée) ;
  *  - ressources : 30 par leçon au plus, liens http(s), réordonnables par glisser-déposer (poignée) ;
+ *  - travail à rendre (ASSIGNMENT) : nom (TP / exercice / pratique), délai facultatif compté dès la 1re ouverture par
+ *    l'apprenant, obligatoire ou facultatif ; la consigne = description + ressources. 4 travaux par module au plus.
  */
 import { Link } from "react-router-dom";
 import { DndContext, closestCenter, type DragEndEvent, type UniqueIdentifier } from "@dnd-kit/core";
@@ -17,11 +19,12 @@ import { Button } from "@/components/shared";
 import { QuizQuestionsEditor } from "@/components/admin/QuizQuestionsEditor";
 import { SortableItem } from "@/components/admin/sortable";
 import { sortableAccessibility, useSortableSensors } from "@/components/admin/sortableConfig";
+import { MAX_ASSIGNMENTS_PER_MODULE, MAX_DUE, defaultAssignment } from "@/lib/assignment";
 import { moveById } from "@/lib/reorder";
 import type { QuizQuestionEdit } from "@/types/authoring.type";
 import {
-  LESSON_STATUS_LABELS, LESSON_TYPE_LABELS,
-  type Lesson, type LessonResource, type LessonStatus, type LessonType,
+  ASSIGNMENT_KIND_LABELS, LESSON_STATUS_LABELS, LESSON_TYPE_LABELS,
+  type AssignmentDueUnit, type AssignmentKind, type AssignmentSettings, type Lesson, type LessonResource, type LessonStatus, type LessonType,
 } from "@/types/course.type";
 
 const fieldClass = "w-full rounded-[10px] border border-[#D6CEC0] bg-white px-3 py-2 text-sm text-ink outline-none focus:border-navy";
@@ -39,7 +42,11 @@ export interface LessonProposalMode {
   onQuestions: (q: QuizQuestionEdit[]) => void;
 }
 
-export function LessonForm({ lesson, onChange, proposal }: { lesson: Lesson; onChange: (l: Lesson) => void; proposal?: LessonProposalMode }) {
+export function LessonForm({ lesson, onChange, proposal, otherAssignments = 0 }: {
+  lesson: Lesson; onChange: (l: Lesson) => void; proposal?: LessonProposalMode;
+  /** Travaux déjà présents dans le module, cette leçon exclue : à 4, le type « Travail à rendre » n'est plus proposé. */
+  otherAssignments?: number;
+}) {
   const set = <K extends keyof Lesson>(k: K, v: Lesson[K]) => onChange({ ...lesson, [k]: v });
 
   const changeType = (type: LessonType) =>
@@ -47,7 +54,13 @@ export function LessonForm({ lesson, onChange, proposal }: { lesson: Lesson; onC
       ...lesson,
       type,
       quiz: type === "QUIZ" ? lesson.quiz ?? { questionCount: 10, passThreshold: 70, maxAttempts: 3 } : lesson.quiz,
+      assignment: type === "ASSIGNMENT" ? lesson.assignment ?? defaultAssignment() : null,
     });
+
+  const assignment = lesson.assignment ?? defaultAssignment();
+  const setAssignment = (patch: Partial<AssignmentSettings>) => set("assignment", { ...assignment, ...patch });
+  /** Les propositions de formateur ne créent ni ne règlent de travaux (v1) : les réglages en ligne y sont en lecture seule. */
+  const lockAssignments = !!proposal;
 
   const setQuiz = (patch: Partial<NonNullable<Lesson["quiz"]>>) =>
     set("quiz", { questionCount: 10, passThreshold: 70, maxAttempts: 3, ...lesson.quiz, ...patch });
@@ -69,7 +82,11 @@ export function LessonForm({ lesson, onChange, proposal }: { lesson: Lesson; onC
       <label className={labelClass}>
         Type
         <select className={fieldClass} value={lesson.type} onChange={(e) => changeType(e.target.value as LessonType)}>
-          {(Object.keys(LESSON_TYPE_LABELS) as LessonType[]).map((t) => <option key={t} value={t}>{LESSON_TYPE_LABELS[t]}</option>)}
+          {(Object.keys(LESSON_TYPE_LABELS) as LessonType[]).map((t) => (
+            <option key={t} value={t} disabled={t === "ASSIGNMENT" && lesson.type !== "ASSIGNMENT" && (!!proposal || otherAssignments >= MAX_ASSIGNMENTS_PER_MODULE)}>
+              {LESSON_TYPE_LABELS[t]}
+            </option>
+          ))}
         </select>
       </label>
       <label className={labelClass}>
@@ -133,6 +150,51 @@ export function LessonForm({ lesson, onChange, proposal }: { lesson: Lesson; onC
             <input type="url" className={fieldClass} value={lesson.liveUrl ?? ""} onChange={(e) => set("liveUrl", e.target.value || null)} />
           </label>
         </>
+      )}
+
+      {lesson.type === "ASSIGNMENT" && (
+        <fieldset className="grid gap-3 rounded-[12px] border border-[#E7E0D4] bg-[#FBF8F2] p-3 sm:col-span-2 sm:grid-cols-2" disabled={lockAssignments}>
+          <legend className="px-1 text-xs font-semibold text-navy">Travail à rendre</legend>
+          <label className={labelClass}>
+            Nom affiché à l'apprenant
+            <select className={fieldClass} value={assignment.kind} onChange={(e) => setAssignment({ kind: e.target.value as AssignmentKind })}>
+              {(Object.keys(ASSIGNMENT_KIND_LABELS) as AssignmentKind[]).map((k) => <option key={k} value={k}>{ASSIGNMENT_KIND_LABELS[k]}</option>)}
+            </select>
+          </label>
+          <div className={labelClass}>
+            Délai pour le rendre
+            <div className="flex gap-2">
+              <input
+                type="number" min={1} max={assignment.dueUnit ? MAX_DUE[assignment.dueUnit] : undefined} placeholder="Sans échéance"
+                aria-label="Durée du délai" className={fieldClass} value={assignment.dueAmount ?? ""}
+                onChange={(e) => {
+                  const amount = e.target.value ? Number(e.target.value) : null;
+                  setAssignment({ dueAmount: amount, dueUnit: amount == null ? null : assignment.dueUnit ?? "DAYS" });
+                }}
+              />
+              <select
+                aria-label="Unité du délai" className={`${fieldClass} !w-32 shrink-0`} value={assignment.dueUnit ?? "DAYS"}
+                disabled={assignment.dueAmount == null}
+                onChange={(e) => setAssignment({ dueUnit: e.target.value as AssignmentDueUnit })}
+              >
+                <option value="DAYS">jours</option>
+                <option value="HOURS">heures</option>
+              </select>
+            </div>
+            <span className="font-normal">Le délai ne démarre que lorsque l'apprenant ouvre le travail. Vide = sans échéance. Un rendu en retard reste accepté, marqué « en retard ».</span>
+          </div>
+          <label className="flex items-start gap-2 text-xs text-ink sm:col-span-2">
+            <input type="checkbox" className="mt-0.5" checked={assignment.required} onChange={(e) => setAssignment({ required: e.target.checked })} />
+            <span>
+              <span className="font-semibold">Obligatoire pour passer au module suivant.</span>{" "}
+              Décoché : le travail est facultatif et ne bloque jamais la progression.
+            </span>
+          </label>
+          <p className="text-xs text-ink-secondary sm:col-span-2">
+            La consigne se rédige dans la description ci-dessous ; ajoutez les documents utiles dans les ressources.
+            {lockAssignments && " Ces réglages se modifient hors proposition (non gérés par les propositions pour l'instant)."}
+          </p>
+        </fieldset>
       )}
 
       {lesson.type === "QUIZ" && (

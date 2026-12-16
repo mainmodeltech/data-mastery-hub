@@ -15,7 +15,7 @@ import { Link, useMatch, useParams } from "react-router-dom";
 import { format, formatDistanceToNow } from "date-fns";
 import { fr } from "date-fns/locale";
 import {
-  ChevronDown, ChevronUp, CircleHelp, FileText, GripVertical, Loader2, Play, Plus, Radio, Trash2,
+  ChevronDown, ChevronUp, CircleHelp, ClipboardCheck, FileText, GripVertical, Loader2, Play, Plus, Radio, Trash2,
 } from "lucide-react";
 
 import { AdminLayout } from "@/components/admin/AdminLayout";
@@ -33,13 +33,14 @@ import { useAdminCourseContent, useSaveAdminCourseContent } from "@/hooks/useCou
 import { useFormations } from "@/hooks/useFormations";
 import { useMyProposal, useSaveProposal, useSubmitProposal, useWithdrawProposal } from "@/hooks/useProposals";
 import { useToast } from "@/hooks/use-toast";
+import { MAX_ASSIGNMENTS_PER_MODULE, assignmentProblem, assignmentSummary, countAssignments } from "@/lib/assignment";
 import { moduleDurationLabel } from "@/lib/course";
 import { moveLesson, moveModule } from "@/lib/reorder";
 import { ApiError } from "@/services/httpClient";
 import type { QuizQuestionEdit } from "@/types/authoring.type";
 import { PROPOSAL_EDITABLE, type QuizBankDraft } from "@/types/proposal.type";
 import {
-  LESSON_STATUS_LABELS, LESSON_TYPE_LABELS, formatDuration,
+  ASSIGNMENT_KIND_LABELS, LESSON_STATUS_LABELS, LESSON_TYPE_LABELS, formatDuration,
   type CertificateRules, type CourseContent, type CourseModule, type CourseSettings, type Lesson, type LessonStatus, type LessonType,
 } from "@/types/course.type";
 
@@ -77,11 +78,16 @@ const isHttp = (url: string | null | undefined) => !!url && /^https?:\/\//i.test
 function validateContent(modules: CourseModule[]): string | null {
   for (const m of modules) {
     if (!m.title.trim()) return "Un module n'a pas de titre.";
+    if (countAssignments(m.lessons) > MAX_ASSIGNMENTS_PER_MODULE) return `Le module « ${m.title} » a plus de ${MAX_ASSIGNMENTS_PER_MODULE} travaux à rendre.`;
     for (const l of m.lessons) {
       const where = `« ${l.title.trim() || "Leçon sans titre"} » (${m.title})`;
       if (!l.title.trim()) return `Une leçon du module « ${m.title} » n'a pas de titre.`;
       if (l.type === "QUIZ" && (!l.quiz || l.quiz.questionCount < 1 || l.quiz.passThreshold < 1 || l.quiz.passThreshold > 100))
         return `${where} : renseignez le nombre de questions (≥ 1) et un seuil entre 1 et 100 %.`;
+      if (l.type === "ASSIGNMENT") {
+        const problem = assignmentProblem(l.assignment);
+        if (problem) return `${where} : ${problem}.`;
+      }
       if (l.videoUrl && !isHttp(l.videoUrl)) return `${where} : le lien de la vidéo doit commencer par http:// ou https://.`;
       if (l.liveUrl && !isHttp(l.liveUrl)) return `${where} : le lien du live doit commencer par http:// ou https://.`;
       for (const r of l.resources) {
@@ -98,11 +104,13 @@ function TypeIcon({ type }: { type: LessonType }) {
   if (type === "QUIZ") return <CircleHelp className={cls} />;
   if (type === "RESOURCE") return <FileText className={cls} />;
   if (type === "LIVE") return <Radio className={cls} />;
+  if (type === "ASSIGNMENT") return <ClipboardCheck className={cls} />;
   return <Play className={cls} />;
 }
 
 function lessonSubtitle(l: Lesson): string {
   if (l.type === "QUIZ" && l.quiz) return `${l.quiz.questionCount} questions · ${l.quiz.passThreshold} % requis · ${l.quiz.maxAttempts ?? "∞"} tentatives`;
+  if (l.type === "ASSIGNMENT") return assignmentSummary(l.assignment, ASSIGNMENT_KIND_LABELS);
   if (l.type === "LIVE") return l.liveAt ? format(new Date(l.liveAt), "EEE d MMM · HH'h'mm", { locale: fr }) : "Date à définir";
   if (l.type === "RESOURCE") return `${l.resources.length} fichier(s)`;
   return [l.durationSeconds ? formatDuration(l.durationSeconds) : null, l.subtitle].filter(Boolean).join(" · ") || "—";
@@ -445,7 +453,7 @@ export default function AdminFormationEditor() {
                           )}
                         </div>
                         {editing === l.id && (
-                          <LessonForm lesson={l} proposal={proposalMode ? lessonProposal(l) : undefined} onChange={(nl) => patchModule(m.id, (x) => ({ ...x, lessons: x.lessons.map((y) => (y.id === l.id ? nl : y)) }))} />
+                          <LessonForm lesson={l} otherAssignments={countAssignments(m.lessons.filter((y) => y.id !== l.id))} proposal={proposalMode ? lessonProposal(l) : undefined} onChange={(nl) => patchModule(m.id, (x) => ({ ...x, lessons: x.lessons.map((y) => (y.id === l.id ? nl : y)) }))} />
                         )}
                        </>)}
                       </SortableItem>
