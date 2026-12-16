@@ -523,7 +523,7 @@ Pour corriger une erreur (nom mal orthographié, mauvaise période, mauvais type
 | P192 | Sur téléphone, glisser une leçon par sa poignée | Le glisser démarre sans faire défiler la page ; un simple appui n'a aucun effet | ☐ |
 | P193 | Dans une **proposition** de formateur (Mon espace), réordonner modules et leçons | Possible ; déposer une leçon sur un autre module est sans effet (non géré par les propositions) | ☐ |
 
-**Travaux à rendre : réglages dans le programme** (lot T1 ; les apprenants ne les voient pas encore)
+**Travaux à rendre : réglages dans le programme** (lot T1)
 
 | N° | Étape | Résultat attendu | OK |
 |---|---|---|---|
@@ -532,8 +532,71 @@ Pour corriger une erreur (nom mal orthographié, mauvaise période, mauvais type
 | P196 | Saisir une durée sans unité, ou 721 heures, ou 181 jours | Refus clair avant l'envoi (et le serveur refuse aussi) | ☐ |
 | P197 | Créer 4 travaux dans un même module, puis ouvrir une 5e leçon | Le type *Travail à rendre* n'est plus proposé ; le serveur refuse aussi un 5e | ☐ |
 | P198 | Remettre la leçon en *Vidéo* et enregistrer | Les réglages du travail disparaissent | ☐ |
-| P199 | Ouvrir l'**aperçu apprenant** et le cours d'un apprenant | Le travail n'y figure pas ; il ne bloque ni le module suivant ni la progression | ☐ |
+| P199 | Ouvrir l'**aperçu apprenant** du programme | Le travail figure dans la liste (icône presse-papiers) ; sa page explique que l'apprenant l'ouvre et le rend lui-même, rien n'est actif dans l'aperçu | ☐ |
 | P200 | Dans une **proposition** de formateur | Le type *Travail à rendre* n'est pas proposé ; les réglages d'un travail en ligne sont en lecture seule | ☐ |
+
+**Travaux à rendre : espace apprenant** (lot T2 ; avec un apprenant inscrit à une cohorte ouverte, dans un programme qui contient un TP obligatoire de 3 jours)
+
+| N° | Étape | Résultat attendu | OK |
+|---|---|---|---|
+| P201 | Ouvrir la leçon du travail **sans** cliquer sur « Commencer » | Le type (TP), « Obligatoire », « Vous aurez 3 jours… à partir du moment où vous l'ouvrez » ; les onglets Ressources et Description disent que les consignes viennent après l'ouverture | ☐ |
+| P202 | Cliquer sur **Commencer le travail** | Statut « En cours », « Il vous reste 2 j 23 h », date limite affichée ; consignes et ressources visibles. Recharger : le délai n'est pas reparti de zéro | ☐ |
+| P203 | Ajouter un fichier `.html` ou `.exe` | Refusé avec un message clair, rien n'est envoyé | ☐ |
+| P204 | Ajouter un PDF ou un Excel, puis le **retirer** | Il apparaît avec sa taille et un lien de téléchargement, puis disparaît | ☐ |
+| P205 | Essayer d'ajouter plus de 10 fichiers, ou un fichier de plus de 25 Mo | Refus clair | ☐ |
+| P206 | Sans fichier, le bouton **Rendre le travail** | Désactivé, avec l'explication | ☐ |
+| P207 | Ajouter un fichier, écrire un mot, **Rendre le travail** | Statut « Rendu, en attente de correction » ; le rendu (fichier, note, date) est listé, plus aucun ajout possible ; la leçon est cochée dans le programme | ☐ |
+| P208 | Cas d'un TP **obligatoire** : le module suivant | Il reste fermé tant que le TP n'est pas rendu, et s'ouvre dès qu'il l'est (les autres leçons du module étant terminées) | ☐ |
+| P209 | Cas d'un TP **facultatif** | Il ne bloque jamais le module suivant et ne compte pas dans le pourcentage | ☐ |
+| P210 | Laisser passer le délai (en base : reculer l'échéance) puis rendre | « Délai dépassé… vous pouvez encore rendre » ; le rendu est accepté et marqué **En retard** | ☐ |
+| P211 | « Marquer comme terminée » sur la page d'un travail ; sur téléphone, le bouton du bas | Grisé (« terminé quand vous le rendez ») ; sur téléphone, le bouton devient « Leçon suivante » | ☐ |
+| P212 | Se connecter avec un autre apprenant | Il voit son propre travail (pas commencé), jamais celui du premier | ☐ |
+| P213 | Une cohorte pas encore ouverte, ou un accès expiré | Le travail n'est pas accessible (message du serveur) | ☐ |
+
+**Travaux à rendre : correction par l'équipe** (lot T3 ; avec un compte administrateur ou le formateur de la cohorte, après qu'un apprenant a rendu un travail)
+
+| N° | Étape | Résultat attendu | OK |
+|---|---|---|---|
+| P214 | Suivi d'une session, onglet **Travaux** | La file « À corriger (n) » liste les rendus, le plus ancien en tête : apprenant, type, leçon, module, date, badge « En retard » si besoin | ☐ |
+| P215 | Cliquer sur un rendu | Les fichiers (lien de téléchargement valable 15 minutes), le mot de l'apprenant et l'historique des reprises s'affichent ; jamais un brouillon de reprise en cours | ☐ |
+| P216 | Choisir **Demander une reprise** sans rien écrire, enregistrer | Refus : « Indiquez à l'apprenant ce qu'il doit corriger » | ☐ |
+| P217 | Demander une reprise avec un commentaire | Le travail passe dans « À reprendre » ; chez l'apprenant : statut « À reprendre », le commentaire est visible, un nouveau dépôt est possible, la leçon reste cochée et le module suivant reste ouvert | ☐ |
+| P218 | L'apprenant dépose une reprise et la rend | Le travail revient dans « À corriger », avec « Reprise n° 1 » ; l'ancien rendu et son commentaire restent consultables | ☐ |
+| P219 | **Valider** (commentaire facultatif) | Statut « Validé » des deux côtés ; l'apprenant ne peut plus rien modifier | ☐ |
+| P220 | Corriger deux fois le même rendu (deux onglets) | La seconde décision est refusée (« déjà corrigé ») | ☐ |
+| P221 | Se connecter avec un formateur à qui la cohorte n'est **pas** confiée | Il ne voit ni la file ni les rendus (accès refusé) | ☐ |
+| P222 | Le **tableau de bord** et la pastille *Sessions* | Un compteur « Travaux à corriger » apparaît et tombe à zéro une fois tout corrigé | ☐ |
+| P223 | Journal d'audit | Une ligne « Travail à rendre corrigé » par décision, avec l'apprenant et le travail | ☐ |
+
+**Travaux à rendre : e-mails** (lot T4 ; boîte de recette ou adresse de redirection configurée sur staging)
+
+| N° | Étape | Résultat attendu | OK |
+|---|---|---|---|
+| P224 | Corriger un travail : **Valider** | L'apprenant reçoit « Travail validé — … » avec le commentaire (s'il y en a) et un bouton vers le travail | ☐ |
+| P225 | Corriger un travail : **Demander une reprise** avec un commentaire | L'apprenant reçoit « Reprise demandée — … » avec le commentaire cité et le bouton « Déposer ma reprise » | ☐ |
+| P226 | Tenter une décision refusée (reprise sans commentaire) | Aucun e-mail n'est envoyé | ☐ |
+| P227 | Ouvrir un travail avec un délai de 3 jours, puis avancer l'échéance à moins de 24 h (base de recette) | À l'heure suivante (entre 8 h et 20 h) l'apprenant reçoit « Il vous reste moins de 24 h » ; aucun second rappel les heures suivantes | ☐ |
+| P228 | Même chose avec un délai de 24 h ou moins | Aucun rappel (le travail vient d'être ouvert) | ☐ |
+| P229 | Travail déjà rendu, ou compte désactivé, échéance proche | Aucun rappel | ☐ |
+| P230 | Avec des travaux en attente, au matin (7 h 30) | Le formateur de la session reçoit « n travaux à corriger » avec le détail par session et le lien vers l'onglet Travaux ; un seul message par jour | ☐ |
+| P231 | Plus rien à corriger | Aucun résumé n'est envoyé | ☐ |
+| P232 | Session sans formateur confié | Le résumé va aux comptes qui voient toutes les cohortes | ☐ |
+
+#### Travaux : règle de certificat et propositions de formateur
+
+| # | Étapes | Résultat attendu | OK / KO |
+|---|--------|------------------|---------|
+| P233 | Éditeur du programme, bloc Certificat : repérer la case « Travaux obligatoires validés par le formateur » | Décochée par défaut sur une formation existante ; enregistrer puis recharger conserve le choix | ☐ |
+| P234 | Case décochée : un apprenant rend son travail obligatoire (le reste des conditions est rempli) | Le certificat passe « à valider » sans attendre la correction | ☐ |
+| P235 | Case cochée : même situation, travail rendu mais pas corrigé | Condition « Travaux validés » à 0 / 1 sur l'espace Évaluations de l'apprenant ; pas de certificat | ☐ |
+| P236 | Case cochée : le formateur demande une reprise | La condition reste non remplie ; le suivi ne propose pas de certificat | ☐ |
+| P237 | Case cochée : l'apprenant redépose, le formateur valide | Condition à 1 / 1, certificat « à valider » aussitôt | ☐ |
+| P238 | Case cochée : un travail facultatif est rendu ou non | Il n'entre jamais dans le compte « Travaux validés » | ☐ |
+| P239 | Connecté en formateur, proposer une modification d'un programme : ajouter un travail à rendre (genre, délai, obligatoire) | Accepté ; la proposition montre « Travail à rendre », le genre, le délai et le caractère obligatoire | ☐ |
+| P240 | Soumettre, puis approuver côté pédagogie | Le travail apparaît dans le programme en brouillon, réglages conservés ; la pédagogie le publie | ☐ |
+| P241 | Dans une proposition, ouvrir un travail déjà en ligne | Type et réglages grisés avec la mention « déjà en ligne » ; le titre et la consigne restent modifiables | ☐ |
+| P242 | Dans une proposition, convertir une leçon en ligne en « Travail à rendre » | Option indisponible ; réponse du serveur « seule une nouvelle leçon peut être un travail à rendre » si forcé | ☐ |
+| P243 | Dans une proposition, ajouter un 5e travail dans un même module | Refusé : 4 travaux au maximum par module | ☐ |
 
 ### Session : déconnexion après 15 minutes d'inactivité
 

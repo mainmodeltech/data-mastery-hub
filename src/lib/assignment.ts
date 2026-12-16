@@ -22,6 +22,14 @@ export function dueLabel(a: Pick<AssignmentSettings, "dueAmount" | "dueUnit"> | 
   return `${a.dueAmount} ${unit}${a.dueAmount > 1 ? "s" : ""}`;
 }
 
+/**
+ * Une leçon compte pour la progression (déblocage du module suivant, pourcentage, certificat) : toutes, sauf un travail facultatif,
+ * qui ne bloque jamais. Même règle que le serveur (`CourseLesson.countsForProgress`).
+ */
+export function countsForProgress(lesson: { type: string; assignment?: AssignmentSettings | null }): boolean {
+  return lesson.type !== "ASSIGNMENT" || lesson.assignment?.required === true;
+}
+
 /** Ligne de résumé d'un travail dans la liste du programme : « TP · 3 jours · obligatoire ». */
 export function assignmentSummary(a: AssignmentSettings | null | undefined, kindLabels: Record<string, string>): string {
   if (!a) return "Travail à rendre";

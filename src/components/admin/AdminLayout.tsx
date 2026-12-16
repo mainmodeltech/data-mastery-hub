@@ -107,7 +107,7 @@ export const AdminLayout = ({ children, title, description, actions }: AdminLayo
         "/admin/paiements": (todo.paymentsToConfirm ?? 0) + (todo.overdueInstallments ?? 0) + (todo.refundsToApprove ?? 0),
         "/admin/messages": todo.unreadMessages ?? 0,
         "/admin/certificats": todo.certificatesToValidate ?? 0,
-        "/admin/bootcamp-sessions": todo.projectsToReview ?? 0,
+        "/admin/bootcamp-sessions": (todo.projectsToReview ?? 0) + (todo.assignmentsToReview ?? 0),
         "/admin/communaute": todo.openQuestions ?? 0,
       }
     : {};

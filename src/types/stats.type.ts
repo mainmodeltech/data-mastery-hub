@@ -17,6 +17,8 @@ export interface AdminActions {
   unreadMessages?: number;
   openQuestions?: number;
   projectsToReview?: number;
+  /** Travaux à rendre rendus, pas encore corrigés. */
+  assignmentsToReview?: number;
   upcomingLives?: number;
   /** Certificats prêts, en attente de validation par l'équipe. */
   certificatesToValidate?: number;
