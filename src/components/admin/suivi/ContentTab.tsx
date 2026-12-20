@@ -3,7 +3,7 @@
  * Sert à repérer où la cohorte bloque (une leçon très ouverte mais peu terminée).
  */
 import { useMemo } from "react";
-import { FileText, Radio, Video, HelpCircle } from "lucide-react";
+import { ClipboardCheck, FileText, Radio, Video, HelpCircle } from "lucide-react";
 
 import { Card, Pill } from "@/components/shared";
 import { isFrictionLesson, lessonCompletionPercent } from "@/lib/tracking";
@@ -11,11 +11,11 @@ import type { LessonStat, SessionTracking } from "@/types/evaluation.type";
 import { EmptyNote } from "./shared";
 
 const TYPE_LABELS: Record<LessonStat["type"], string> = {
-  VIDEO: "Vidéo", RESOURCE: "Ressource", LIVE: "Live", QUIZ: "Quiz",
+  VIDEO: "Vidéo", RESOURCE: "Ressource", LIVE: "Live", QUIZ: "Quiz", ASSIGNMENT: "Travail",
 };
 
 const TYPE_ICONS: Record<LessonStat["type"], typeof Video> = {
-  VIDEO: Video, RESOURCE: FileText, LIVE: Radio, QUIZ: HelpCircle,
+  VIDEO: Video, RESOURCE: FileText, LIVE: Radio, QUIZ: HelpCircle, ASSIGNMENT: ClipboardCheck,
 };
 
 interface ModuleGroup {

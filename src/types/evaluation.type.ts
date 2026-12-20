@@ -193,7 +193,7 @@ export interface LessonStat {
   moduleId: string;
   moduleTitle: string;
   title: string;
-  type: "VIDEO" | "RESOURCE" | "LIVE" | "QUIZ";
+  type: "VIDEO" | "RESOURCE" | "LIVE" | "QUIZ" | "ASSIGNMENT";
   learnersStarted: number;
   learnersCompleted: number;
 }

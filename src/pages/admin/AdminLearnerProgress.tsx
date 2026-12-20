@@ -9,7 +9,7 @@
  */
 import { useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { ArrowLeft, Check, CircleDashed, FileText, HelpCircle, Loader2, PlayCircle, Radio, Video, X } from "lucide-react";
+import { ArrowLeft, Check, CircleDashed, ClipboardCheck, FileText, HelpCircle, Loader2, PlayCircle, Radio, Video, X } from "lucide-react";
 
 import { AdminLayout } from "@/components/admin/AdminLayout";
 import { QuizAnswersDialog } from "@/components/admin/suivi/QuizAnswersDialog";
@@ -32,7 +32,7 @@ const STATE_LABELS: Record<LessonProgressState, string> = {
 };
 
 const TYPE_ICONS: Record<LessonProgressItem["type"], typeof Video> = {
-  VIDEO: Video, RESOURCE: FileText, LIVE: Radio, QUIZ: HelpCircle,
+  VIDEO: Video, RESOURCE: FileText, LIVE: Radio, QUIZ: HelpCircle, ASSIGNMENT: ClipboardCheck,
 };
 
 const PROJECT_TONE: Record<ProjectStatus, "success" | "warning" | "error"> = {
