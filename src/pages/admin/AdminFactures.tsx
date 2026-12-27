@@ -1,6 +1,7 @@
 /**
- * AdminFactures.tsx — factures des entreprises : liste, PDF, envoi par e-mail, annulation (motif).
- * L'émission se fait depuis une inscription (« Candidatures & paiements » → Inscrits → Facture).
+ * AdminFactures.tsx — factures (par paiement et globales) : liste, PDF, envoi par e-mail, annulation (motif).
+ * Une facture est émise à chaque paiement confirmé ; une facture globale se crée depuis une inscription
+ * (« Candidatures & paiements » → Inscrits → Facture).
  * Réservé SUPER_ADMIN et ADMIN.
  */
 import { useState } from "react";
@@ -15,7 +16,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { useCancelInvoice, useInvoices, useSendInvoice } from "@/hooks/useAdminOps";
 import { useToast } from "@/hooks/use-toast";
 import { saveBlob } from "@/lib/download";
-import { invoiceAdminService, type Invoice } from "@/services/api/adminOpsService";
+import { INVOICE_KIND_LABELS, invoiceAdminService, type Invoice } from "@/services/api/adminOpsService";
 import { formatAmount } from "@/types/payment.type";
 
 const day = (iso: string | null | undefined) => (iso ? format(parseISO(iso), "d MMM yyyy", { locale: fr }) : "—");
@@ -89,7 +90,7 @@ export default function AdminFactures() {
   const invoices = data?.items ?? [];
 
   return (
-    <AdminLayout title="Factures" description="Factures entreprise : PDF, envoi par e-mail et annulation">
+    <AdminLayout title="Factures" description="Une facture par paiement confirmé, et les factures globales des entreprises">
       <div className="flex flex-col gap-5">
         <div className="flex flex-wrap gap-2" role="tablist" aria-label="Filtrer les factures">
           {FILTERS.map((f) => (
@@ -111,14 +112,15 @@ export default function AdminFactures() {
         ) : isError ? (
           <ErrorNotice>Impossible de charger les factures.</ErrorNotice>
         ) : invoices.length === 0 ? (
-          <EmptyState title="Aucune facture" text="Émettez une facture depuis « Candidatures & paiements » : carte d'un inscrit → Facture." />
+          <EmptyState title="Aucune facture" text="Les factures apparaissent ici dès qu'un paiement est confirmé." />
         ) : (
           <div className="overflow-x-auto rounded-card border border-[#E7E0D4] bg-white">
-            <table className="w-full min-w-[820px] text-left text-sm">
+            <table className="w-full min-w-[940px] text-left text-sm">
               <thead className="border-b border-[#E7E0D4] bg-app-bg text-xs uppercase tracking-[0.5px] text-ink-secondary">
                 <tr>
                   <th className="px-4 py-3">N°</th>
                   <th className="px-4 py-3">Client</th>
+                  <th className="px-4 py-3">Nature</th>
                   <th className="px-4 py-3">Émise</th>
                   <th className="px-4 py-3">Échéance</th>
                   <th className="px-4 py-3 text-right">Total</th>
@@ -134,6 +136,7 @@ export default function AdminFactures() {
                       <div className="font-medium text-ink">{inv.buyerName}</div>
                       {inv.purchaseOrderRef && <div className="text-xs text-ink-secondary">BC {inv.purchaseOrderRef}</div>}
                     </td>
+                    <td className="px-4 py-3 text-ink-secondary">{inv.kind ? INVOICE_KIND_LABELS[inv.kind] : "—"}</td>
                     <td className="px-4 py-3 text-ink-secondary">{day(inv.issueDate)}</td>
                     <td className="px-4 py-3 text-ink-secondary">{day(inv.dueDate)}</td>
                     <td className="px-4 py-3 text-right font-semibold">{formatAmount(inv.total, inv.currency)}</td>

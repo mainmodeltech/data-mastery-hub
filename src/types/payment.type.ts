@@ -29,6 +29,10 @@ export const PAYMENT_STATUS_LABELS: Record<PaymentStatus, string> = {
 };
 
 export interface AdminPayment {
+  /** Numéro du reçu (paiement confirmé). */
+  receiptNumber?: string | null;
+  /** Facture en vigueur de ce paiement. */
+  invoiceNumber?: string | null;
   id: string;
   registrationId: string;
   firstName: string;

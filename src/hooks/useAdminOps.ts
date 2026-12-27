@@ -43,6 +43,17 @@ export function useCreateInvoice() {
   });
 }
 
+export function useIssuePaymentDocuments() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (paymentId: string) => invoiceAdminService.issueForPayment(paymentId),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: OPS_KEYS.invoices });
+      qc.invalidateQueries({ queryKey: ["admin", "payments"] });
+    },
+  });
+}
+
 export function useCancelInvoice() {
   const qc = useQueryClient();
   return useMutation({

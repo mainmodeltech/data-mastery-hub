@@ -25,7 +25,17 @@ const paged = <T,>(res: ApiResponse<T[]>, page: number, size: number): Paged<T> 
 
 export type InvoiceStatus = "ISSUED" | "CANCELLED" | string;
 
+export type InvoiceKind = "GLOBAL" | "DEPOSIT" | "BALANCE" | "FULL";
+
+export const INVOICE_KIND_LABELS: Record<InvoiceKind, string> = {
+  GLOBAL: "Prestation entière",
+  DEPOSIT: "Acompte",
+  BALANCE: "Solde",
+  FULL: "Paiement total",
+};
+
 export interface Invoice {
+  kind?: InvoiceKind;
   id: string;
   number: string;
   registrationId: string;
@@ -59,6 +69,12 @@ export interface CreateInvoicePayload {
 }
 
 export const invoiceAdminService = {
+  /** Émet la facture et le reçu d'un paiement confirmé et les envoie ; les renvoie s'ils existent déjà. */
+  issueForPayment: async (paymentId: string): Promise<{ receiptNumber: string; invoiceNumber: string | null }> =>
+    (await httpClient.post<ApiResponse<{ receiptNumber: string; invoiceNumber: string | null }>>(
+      `/admin/payments/${encodeURIComponent(paymentId)}/invoice`,
+    )).data,
+
   list: async (page = 0, size = 20, status?: string): Promise<Paged<Invoice>> =>
     paged(await httpClient.get<ApiResponse<Invoice[]>>("/admin/invoices", { params: { page, size, status } }), page, size),
 

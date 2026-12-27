@@ -13,9 +13,11 @@ import { ChevronDown, ChevronRight, ExternalLink, Loader2, Search } from "lucide
 import { AdminLayout } from "@/components/admin/AdminLayout";
 import { EmptyState, ErrorNotice, errorMessage, inputClass, ReasonDialog } from "@/components/admin/AdminKit";
 import { Button, Card, Pill, ProgressBar } from "@/components/shared";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import {
   useAllPayments, useApproveRefund, useConfirmPayment, useDeclineRefund, useRefundPayment, useRejectPayment, useRemindPayment,
 } from "@/hooks/usePayments";
+import { useIssuePaymentDocuments } from "@/hooks/useAdminOps";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
@@ -162,6 +164,9 @@ export default function AdminPaiements() {
   const approveRefund = useApproveRefund();
   const declineRefund = useDeclineRefund();
   const remind = useRemindPayment();
+  const issueDocuments = useIssuePaymentDocuments();
+  const canInvoice = can("INVOICES_MANAGE");
+  const [sending, setSending] = useState<AdminPayment | null>(null);
 
   const [filter, setFilter] = useState<(typeof FILTERS)[number]["key"]>("ALL");
   const [formation, setFormation] = useState("");
@@ -181,7 +186,7 @@ export default function AdminPaiements() {
       if (filter === "REFUND_REQUESTED") { if (!(p.status === "CONFIRMED" && p.refundRequestedAt)) return false; }
       else if (filter === "OVERDUE" ? !isOverdue(p) : filter !== "ALL" && p.status !== filter) return false;
       if (!q) return true;
-      return [p.firstName, p.lastName, p.email, p.reference, p.invoiceRef].some((v) => v?.toLowerCase().includes(q));
+      return [p.firstName, p.lastName, p.email, p.reference, p.invoiceRef, p.invoiceNumber, p.receiptNumber].some((v) => v?.toLowerCase().includes(q));
     });
   }, [payments, filter, formation, query]);
 
@@ -293,6 +298,11 @@ export default function AdminPaiements() {
                             <td className="py-3 pr-3">
                               <div>{p.method ? PAYMENT_METHOD_LABELS[p.method] ?? p.method : "—"}</div>
                               <div className="break-all text-xs text-ink-secondary">{p.reference ?? ""}</div>
+                              {(p.invoiceNumber || p.receiptNumber) && (
+                                <div className="text-xs font-semibold text-navy">
+                                  {[p.invoiceNumber, p.receiptNumber].filter(Boolean).join(" · ")}
+                                </div>
+                              )}
                               {p.recordedBy && (
                                 <div className="text-xs text-ink-secondary">
                                   Saisi par {p.recordedBy.toLowerCase() === me ? "vous" : p.recordedBy}
@@ -321,6 +331,11 @@ export default function AdminPaiements() {
                                 {p.status === "PENDING" && canManage && (
                                   <Button size="sm" shape="rounded" variant="outline" disabled={remind.isPending} onClick={() => void run(() => remind.mutateAsync(p.id), "Relance envoyée")}>Relancer</Button>
                                 )}
+                                {p.status === "CONFIRMED" && canInvoice && (
+                                  <Button size="sm" shape="rounded" variant="outline" onClick={() => setSending(p)}>
+                                    {p.receiptNumber ? "Renvoyer les pièces" : "Facture et reçu"}
+                                  </Button>
+                                )}
                                 {p.status === "CONFIRMED" && !p.refundRequestedAt && canRefund && (
                                   <Button size="sm" shape="rounded" variant="outline" onClick={() => setPending({ kind: "refund", payment: p })}>Rembourser</Button>
                                 )}
@@ -347,6 +362,37 @@ export default function AdminPaiements() {
           </>
         )}
       </div>
+
+      {sending && (
+        <Dialog open onOpenChange={(o) => !o && !issueDocuments.isPending && setSending(null)}>
+          <DialogContent className="max-w-md rounded-callout">
+            <DialogHeader>
+              <DialogTitle className="font-heading text-xl font-bold text-navy">
+                {sending.receiptNumber ? "Renvoyer les pièces" : "Émettre la facture et le reçu"}
+              </DialogTitle>
+              <DialogDescription className="text-ink-secondary">
+                {sending.firstName} {sending.lastName} recevra par e-mail ({sending.email}) les pièces du paiement de{" "}
+                {formatAmount(sending.amount, sending.currency)}.
+                {sending.receiptNumber ? " Les numéros restent les mêmes." : " La facture est datée d'aujourd'hui."}
+              </DialogDescription>
+            </DialogHeader>
+            <div className="flex justify-end gap-3">
+              <Button type="button" variant="outline" shape="rounded" disabled={issueDocuments.isPending} onClick={() => setSending(null)}>
+                Annuler
+              </Button>
+              <Button
+                type="button" variant="navy" shape="rounded" disabled={issueDocuments.isPending}
+                onClick={async () => {
+                  await run(() => issueDocuments.mutateAsync(sending.id), "Pièces envoyées par e-mail");
+                  setSending(null);
+                }}
+              >
+                {issueDocuments.isPending ? <Loader2 className="animate-spin" /> : "Envoyer"}
+              </Button>
+            </div>
+          </DialogContent>
+        </Dialog>
+      )}
 
       {pending && (
         <ReasonDialog
