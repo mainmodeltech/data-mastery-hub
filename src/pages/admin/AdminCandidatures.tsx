@@ -30,7 +30,9 @@ import {
 import { useRegistrationSearch, useRegistrationSummary } from "@/hooks/useRegistrationSearch";
 import { useDeleteRegistration, useUpdateRegistrationStatus } from "@/hooks/useRegistrations";
 import { csvRow, downloadCsv } from "@/lib/csv";
+import { saveBlob } from "@/lib/download";
 import { cn } from "@/lib/utils";
+import { proformaAdminService } from "@/services/api/adminOpsService";
 import { registrationService, type RegistrationQuery, type RegistrationStage } from "@/services/api/registrationService";
 import type { Registration, RegistrationStatus } from "@/types";
 import { formatAmount, PAYMENT_METHOD_LABELS, type AdminPayment, type PaymentMethod } from "@/types/payment.type";
@@ -70,6 +72,7 @@ export default function AdminCandidatures() {
   const canManagePayments = can("PAYMENTS_MANAGE");
   const canRecordPayments = can("PAYMENTS_RECORD");
   const canInvoice = can("INVOICES_MANAGE");
+  const canViewInvoices = can("INVOICES_VIEW");
   const canEnroll = can("ENROLLMENTS_MANAGE");
 
   // ── État dans l'URL ──
@@ -154,7 +157,9 @@ export default function AdminCandidatures() {
   const declaredOf = (r: Registration) => (paymentsByRegistration.get(r.id) ?? []).find((p) => p.status === "DECLARED");
 
   const drawerActions: DrawerActions = {
-    canDecide, canManagePayments, canRecordPayments, canInvoice,
+    canDecide, canManagePayments, canRecordPayments, canInvoice, canViewInvoices,
+    onSendProforma: (r) => void run(() => proformaAdminService.send(r.id), "Proforma envoyée avec le lien de paiement", "Envoi impossible"),
+    onDownloadProforma: (r) => void run(async () => saveBlob(await proformaAdminService.pdf(r.id), "proforma.pdf"), "Proforma téléchargée", "Proforma indisponible"),
     onAccept: (r) => setDialog({ kind: "accept", r }),
     onReject: (r) => setDialog({ kind: "reject", r }),
     onCancel: (r) => setDialog({ kind: "cancel", r }),

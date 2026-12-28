@@ -68,6 +68,14 @@ export interface CreateInvoicePayload {
   notes?: string;
 }
 
+export const proformaAdminService = {
+  /** Envoie (ou renvoie) la proforma avec le lien de paiement ; retourne son numéro. */
+  send: async (registrationId: string): Promise<string> =>
+    (await httpClient.post<ApiResponse<string>>(`/admin/registrations/${registrationId}/proforma`)).data,
+
+  pdf: (registrationId: string): Promise<Blob> => httpClient.getBlob(`/admin/registrations/${registrationId}/proforma/pdf`),
+};
+
 export const invoiceAdminService = {
   /** Émet la facture et le reçu d'un paiement confirmé et les envoie ; les renvoie s'ils existent déjà. */
   issueForPayment: async (paymentId: string): Promise<{ receiptNumber: string; invoiceNumber: string | null }> =>

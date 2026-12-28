@@ -75,7 +75,7 @@ export function AcceptDialog({ registration, onClose }: { registration: Registra
           purchaseOrderRef: payerType === "COMPANY" && poRef.trim() ? poRef.trim() : undefined,
         },
       });
-      toast({ title: "Candidature acceptée", description: "Le lien de paiement a été envoyé au candidat." });
+      toast({ title: "Candidature acceptée", description: "Le lien de paiement et la proforma ont été envoyés au candidat." });
       onClose();
     } catch (err) {
       setError(errorMessage(err, "L'acceptation a échoué."));
@@ -88,7 +88,7 @@ export function AcceptDialog({ registration, onClose }: { registration: Registra
         <DialogHeader>
           <DialogTitle className="font-heading text-xl font-bold text-navy">Accepter {registration.firstName} {registration.lastName}</DialogTitle>
           <DialogDescription className="text-ink-secondary">
-            {registration.bootcampTitle ?? "Formation"}{registration.sessionName ? ` · ${registration.sessionName}` : ""}. Le candidat reçoit un lien de paiement pour la première échéance.
+            {registration.bootcampTitle ?? "Formation"}{registration.sessionName ? ` · ${registration.sessionName}` : ""}. Le candidat reçoit un lien de paiement pour la première échéance, avec sa facture proforma.
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={submit} className="flex flex-col gap-4">

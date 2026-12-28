@@ -117,6 +117,10 @@ export const paymentLinkService = {
   checkout: async (ref: string): Promise<CheckoutView> =>
     (await httpClient.get<ApiResponse<CheckoutView>>(`/payments/online-checkouts/${encodeURIComponent(ref)}`, { skipAuth: true })).data,
 
+  /** Facture proforma de l'inscription (PDF) ; 404 si aucune n'a été émise */
+  downloadProforma: (token: string): Promise<Blob> =>
+    httpClient.getBlob(`/payments/${encodeURIComponent(token)}/proforma`, { skipAuth: true }),
+
   /** Facture de l'inscription (PDF) ; 404 si aucune facture en vigueur */
   downloadInvoice: (token: string): Promise<Blob> =>
     httpClient.getBlob(`/payments/${encodeURIComponent(token)}/invoice`, { skipAuth: true }),

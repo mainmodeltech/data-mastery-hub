@@ -23,6 +23,9 @@ export interface DrawerActions {
   /** Saisir un paiement reçu hors site (la confirmation reste à la Finance). */
   canRecordPayments: boolean;
   canInvoice: boolean;
+  canViewInvoices: boolean;
+  onSendProforma: (r: Registration) => void;
+  onDownloadProforma: (r: Registration) => void;
   onAccept: (r: Registration) => void;
   onReject: (r: Registration) => void;
   onCancel: (r: Registration) => void;
@@ -165,6 +168,12 @@ export function CandidateDrawer({
                       <Button type="button" variant="outline" shape="rounded" size="sm" onClick={() => actions.onComplete(r)}>Marquer terminé</Button>
                     )}
                   </>
+                )}
+                {actions.canViewInvoices && stage !== "NEW" && stage !== "ARCHIVED" && (
+                  <Button type="button" variant="outline" shape="rounded" size="sm" onClick={() => actions.onDownloadProforma(r)}>Voir la proforma</Button>
+                )}
+                {actions.canInvoice && (stage === "AWAITING_PAYMENT" || stage === "TO_CONFIRM") && (
+                  <Button type="button" variant="outline" shape="rounded" size="sm" onClick={() => actions.onSendProforma(r)}>Envoyer la proforma</Button>
                 )}
                 {actions.canInvoice && stage !== "NEW" && stage !== "ARCHIVED" && (
                   <Button type="button" variant="outline" shape="rounded" size="sm" onClick={() => actions.onInvoice(r)}>Facture</Button>

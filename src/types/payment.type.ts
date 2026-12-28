@@ -134,6 +134,8 @@ export interface PublicPayment {
   rejectionReason: string | null;
   /** true quand une facture en vigueur existe (GET /payments/{token}/invoice) */
   invoiceAvailable?: boolean;
+  /** true quand une proforma a été émise (GET /payments/{token}/proforma) */
+  proformaAvailable?: boolean;
   totalAmount: number;
   schedule: { installmentNumber: number; amount: number; dueDate: string | null; status: PaymentStatus }[];
   payTo: { phone: string | null; methods: PaymentMethod[] };

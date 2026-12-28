@@ -16,7 +16,7 @@ import { SeoHead } from "@/components/SeoHead";
 import { OnlinePaymentCard } from "@/components/payments/OnlinePaymentCard";
 import { Logo } from "@/components/shared/Logo";
 import { Button, Card, Pill } from "@/components/shared";
-import { useCheckoutStatus, useDeclarePayment, useDownloadInvoice, usePaymentLink, useUploadPaymentProof } from "@/hooks/usePayments";
+import { useCheckoutStatus, useDeclarePayment, useDownloadInvoice, useDownloadProforma, usePaymentLink, useUploadPaymentProof } from "@/hooks/usePayments";
 import { useToast } from "@/hooks/use-toast";
 import { ApiError } from "@/services/httpClient";
 import { useSiteContent } from "@/hooks/useSiteContent";
@@ -110,6 +110,7 @@ export default function Paiement() {
   const declare = useDeclarePayment(token ?? "");
   const upload = useUploadPaymentProof(token ?? "");
   const invoice = useDownloadInvoice(token ?? "");
+  const proforma = useDownloadProforma(token ?? "");
   const fileRef = useRef<HTMLInputElement>(null);
 
   const [method, setMethod] = useState<DeclarePaymentPayload["method"]>("WAVE");
@@ -158,6 +159,14 @@ export default function Paiement() {
       toast({ title: "Justificatif envoyé" });
     } catch (err) {
       toast({ title: "Envoi impossible", description: err instanceof Error ? err.message : undefined, variant: "destructive" });
+    }
+  };
+
+  const downloadProforma = async () => {
+    try {
+      saveBlob(await proforma.mutateAsync(), "proforma.pdf");
+    } catch (err) {
+      toast({ title: "Proforma indisponible", description: err instanceof Error ? err.message : undefined, variant: "destructive" });
     }
   };
 
@@ -214,6 +223,12 @@ export default function Paiement() {
             </div>
             {p.dueDate && awaitingPayment && <Pill variant="warning">À régler avant le {date(p.dueDate)}</Pill>}
           </div>
+
+          {p.proformaAvailable && (
+            <Button type="button" variant="outline" shape="rounded" size="sm" className="w-fit" disabled={proforma.isPending} onClick={() => void downloadProforma()}>
+              {proforma.isPending ? <Loader2 className="animate-spin" /> : <><FileText />Télécharger la proforma</>}
+            </Button>
+          )}
 
           {p.invoiceAvailable && (
             <Button type="button" variant="outline" shape="rounded" size="sm" className="w-fit" disabled={invoice.isPending} onClick={() => void downloadInvoice()}>

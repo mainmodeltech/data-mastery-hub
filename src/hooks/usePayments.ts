@@ -176,6 +176,10 @@ export function useUploadPaymentProof(token: string) {
 }
 
 /** Télécharge la facture PDF du lien de paiement (le blob n'est jamais mis en cache). */
+export function useDownloadProforma(token: string) {
+  return useMutation({ mutationFn: () => paymentLinkService.downloadProforma(token) });
+}
+
 export function useDownloadInvoice(token: string) {
   return useMutation({ mutationFn: () => paymentLinkService.downloadInvoice(token) });
 }
