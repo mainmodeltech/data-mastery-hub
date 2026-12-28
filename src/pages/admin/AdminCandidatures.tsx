@@ -25,7 +25,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useAdminFormations } from "@/hooks/useCatalogAdmin";
 import {
   useAcceptRegistration, useCancelRegistration, useConfirmPayment, useOpenPayments, useRejectPayment,
-  useRejectRegistration, useRemindPayment,
+  useRejectRegistration, useRemindPayment, useInviteToInterview, useRecordInterview,
 } from "@/hooks/usePayments";
 import { useRegistrationSearch, useRegistrationSummary } from "@/hooks/useRegistrationSearch";
 import { useDeleteRegistration, useUpdateRegistrationStatus } from "@/hooks/useRegistrations";
@@ -121,6 +121,8 @@ export default function AdminCandidatures() {
   const confirmPayment = useConfirmPayment();
   const rejectPayment = useRejectPayment();
   const remind = useRemindPayment();
+  const inviteToInterview = useInviteToInterview();
+  const recordInterview = useRecordInterview();
   const cancelRegistration = useCancelRegistration();
   const updateStatus = useUpdateRegistrationStatus();
   const deleteRegistration = useDeleteRegistration();
@@ -161,6 +163,9 @@ export default function AdminCandidatures() {
     onSendProforma: (r) => void run(() => proformaAdminService.send(r.id), "Proforma envoyée avec le lien de paiement", "Envoi impossible"),
     onDownloadProforma: (r) => void run(async () => saveBlob(await proformaAdminService.pdf(r.id), "proforma.pdf"), "Proforma téléchargée", "Proforma indisponible"),
     onAccept: (r) => setDialog({ kind: "accept", r }),
+    onInviteInterview: (r) => void run(() => inviteToInterview.mutateAsync(r.id), "Invitation envoyée", "Envoi impossible"),
+    onRecordInterview: (r, done, notes) => void run(() => recordInterview.mutateAsync({ id: r.id, done, notes }),
+      done ? "Entretien noté" : "Créneau noté", "Enregistrement impossible"),
     onReject: (r) => setDialog({ kind: "reject", r }),
     onCancel: (r) => setDialog({ kind: "cancel", r }),
     onInvoice: (r) => setDialog({ kind: "invoice", r }),

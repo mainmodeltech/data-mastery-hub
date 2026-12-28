@@ -240,6 +240,7 @@ export function RegistrationModal({ bootcamp, session, onClose }: RegistrationMo
     const legalIds = useLegalAcceptedIds("REGISTRATION");
     const [termsOk, setTermsOk] = useState(false);
     const [submitted, setSubmitted]   = useState(false);
+    const [bookingUrl, setBookingUrl] = useState<string | null>(null);
     const promo                       = usePromoCode();
 
     // Hook appelé inconditionnellement (règle des Hooks React)
@@ -295,7 +296,7 @@ export function RegistrationModal({ bootcamp, session, onClose }: RegistrationMo
         try {
             const recaptchaToken = await executeRecaptcha("bootcamp_register");
 
-            await registrationService.create({
+            const created = await registrationService.create({
                 bootcampId:    bootcamp.id,
                 bootcampTitle: bootcamp.title,
                 sessionId:     session?.id ?? null,
@@ -314,6 +315,7 @@ export function RegistrationModal({ bootcamp, session, onClose }: RegistrationMo
                 acceptedDocuments: termsOk ? legalIds : undefined,
             });
 
+            setBookingUrl(created?.bookingUrl ?? null);
             setSubmitted(true);
         } catch (err: unknown) {
             const status     = (err as { status?: number })?.status;
@@ -380,6 +382,17 @@ export function RegistrationModal({ bootcamp, session, onClose }: RegistrationMo
                                         Session : <strong className="text-ink">{formatSessionLabel(session)}</strong>
                                     </p>
                                     <SessionAvailabilityBadge sessionId={session.id} />
+                                </div>
+                            )}
+                            {bookingUrl && (
+                                <div className="mb-3 flex flex-col gap-2">
+                                    <p className="text-sm text-ink-secondary">
+                                        Réservez dès maintenant un <strong className="text-ink">entretien de 15 minutes</strong> pour parler de votre besoin.
+                                        Le lien vous est aussi envoyé par e-mail.
+                                    </p>
+                                    <Button asChild shape="pill" className="w-full">
+                                        <a href={bookingUrl} target="_blank" rel="noreferrer">Réserver mon entretien</a>
+                                    </Button>
                                 </div>
                             )}
                             <Button onClick={onClose} variant="outline" shape="pill" className="w-full">Fermer</Button>

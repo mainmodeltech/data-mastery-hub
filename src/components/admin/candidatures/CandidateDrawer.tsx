@@ -12,6 +12,7 @@ import { Button, Pill } from "@/components/shared";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import type { Registration, RegistrationStatus } from "@/types";
 import { formatAmount, PAYMENT_METHOD_LABELS, type AdminPayment, type PaymentMethod } from "@/types/payment.type";
+import { InterviewSection } from "./InterviewSection";
 import { stageLabel, stageOf, STATUS_LABELS } from "./stages";
 
 const stamp = (iso: string | null | undefined) => (iso ? format(new Date(iso), "d MMM yyyy 'à' HH:mm", { locale: fr }) : "—");
@@ -27,6 +28,8 @@ export interface DrawerActions {
   onSendProforma: (r: Registration) => void;
   onDownloadProforma: (r: Registration) => void;
   onAccept: (r: Registration) => void;
+  onInviteInterview: (r: Registration) => void;
+  onRecordInterview: (r: Registration, done: boolean, notes: string) => void;
   onReject: (r: Registration) => void;
   onCancel: (r: Registration) => void;
   onInvoice: (r: Registration) => void;
@@ -102,6 +105,17 @@ export function CandidateDrawer({
               <Row label="Code promo">{r.promoCodeUsed && <>{r.promoCodeUsed}{r.discountPercent ? ` (−${r.discountPercent} %)` : ""}</>}</Row>
               <Row label="Origine">{r.source === "ADMIN" ? "Saisie manuelle" : r.source ? "Site web" : null}</Row>
             </Section>
+
+            {actions.canDecide && (
+              <Section title="Entretien (15 min)">
+                <InterviewSection
+                  key={r.id}
+                  registration={r}
+                  onInvite={() => actions.onInviteInterview(r)}
+                  onRecord={(done, notes) => actions.onRecordInterview(r, done, notes)}
+                />
+              </Section>
+            )}
 
             {(r.totalAmount || s) && (
               <Section title="Paiement">

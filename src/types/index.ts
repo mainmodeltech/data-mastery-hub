@@ -74,6 +74,15 @@ export interface Registration {
   source?: string | null;
   learnerId?: string | null;
   paymentSummary?: PaymentSummary | null;
+  // Entretien de découverte (15 min), jamais obligatoire
+  interviewInvitedAt?: string | null;
+  interviewRemindedAt?: string | null;
+  interviewPlannedAt?: string | null;
+  interviewDoneAt?: string | null;
+  interviewDoneBy?: string | null;
+  interviewNotes?: string | null;
+  /** Réponse de la candidature publique : page où réserver l'entretien. */
+  bookingUrl?: string | null;
   createdAt: string;
   updatedAt: string;
 }
