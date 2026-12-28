@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  MAX_ASSIGNMENTS_PER_MODULE, assignmentProblem, assignmentSummary, countAssignments, defaultAssignment, dueLabel,
+  MAX_ASSIGNMENTS_PER_MODULE, assignmentProblem, assignmentSummary, countAssignments, defaultAssignment, dueLabel, blocksNextModule, countsForProgress,
 } from "../../src/lib/assignment.ts";
 
 const labels = { TP: "TP", EXERCICE: "Exercice", PRATIQUE: "Pratique" };
@@ -40,4 +40,12 @@ test("le comptage ne retient que les travaux", () => {
   assert.equal(MAX_ASSIGNMENTS_PER_MODULE, 4);
   assert.equal(countAssignments([{ type: "VIDEO" }, { type: "ASSIGNMENT" }, { type: "ASSIGNMENT" }, { type: "QUIZ" }]), 2);
   assert.equal(countAssignments([]), 0);
+});
+
+test("blocksNextModule : un live ne ferme jamais le module suivant, mais compte dans la progression", () => {
+  assert.equal(blocksNextModule({ type: "LIVE" }), false);
+  assert.equal(countsForProgress({ type: "LIVE" }), true);
+  assert.equal(blocksNextModule({ type: "VIDEO" }), true);
+  assert.equal(blocksNextModule({ type: "QUIZ" }), true);
+  assert.equal(blocksNextModule({ type: "ASSIGNMENT", assignment: null }), false);
 });
