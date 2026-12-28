@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { paymentAdminService, paymentLinkService } from "@/services/api/paymentService";
 import { REGISTRATION_KEYS } from "@/hooks/useRegistrations";
+import { registrationService } from "@/services/api/registrationService";
 import { QUERY_CONFIG } from "@/config/constants";
 import type { ManualRegistrationPayload } from "@/services/api/paymentService";
 import type { AcceptRegistrationPayload, CheckoutScope, DeclarePaymentPayload, ManualPaymentPayload } from "@/types/payment.type";
@@ -58,6 +59,19 @@ export function useCreateManualRegistration() {
   const refresh = useRefreshPipeline();
   return useMutation({
     mutationFn: (payload: ManualRegistrationPayload) => paymentAdminService.createManual(payload),
+    onSuccess: refresh,
+  });
+}
+
+export function useInviteToInterview() {
+  const refresh = useRefreshPipeline();
+  return useMutation({ mutationFn: (id: string) => registrationService.inviteToInterview(id), onSuccess: refresh });
+}
+
+export function useRecordInterview() {
+  const refresh = useRefreshPipeline();
+  return useMutation({
+    mutationFn: ({ id, done, notes }: { id: string; done: boolean; notes: string }) => registrationService.recordInterview(id, done, notes),
     onSuccess: refresh,
   });
 }
@@ -176,6 +190,10 @@ export function useUploadPaymentProof(token: string) {
 }
 
 /** Télécharge la facture PDF du lien de paiement (le blob n'est jamais mis en cache). */
+export function useDownloadProforma(token: string) {
+  return useMutation({ mutationFn: () => paymentLinkService.downloadProforma(token) });
+}
+
 export function useDownloadInvoice(token: string) {
   return useMutation({ mutationFn: () => paymentLinkService.downloadInvoice(token) });
 }

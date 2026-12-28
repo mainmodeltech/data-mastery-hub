@@ -9,6 +9,7 @@ import { format } from "date-fns";
 import { fr } from "date-fns/locale";
 import { AlertTriangle, CheckCircle2, FileImage, Loader2, Pencil, RefreshCw, X } from "lucide-react";
 
+import { SendDocumentsButton } from "@/components/admin/SendDocumentsButton";
 import { EmptyState, ErrorNotice, errorMessage, Field, inputClass, Pager, ReasonDialog } from "@/components/admin/AdminKit";
 import { Button, Card, Pill } from "@/components/shared";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -229,6 +230,7 @@ export function SimulatorOrders({ canVerify, canConfirm }: { canVerify: boolean;
                           <Button type="button" size="sm" variant="outline" shape="rounded" onClick={() => setRejecting(o)}><X />Refuser</Button>
                         </span>
                       )}
+                      {o.status === "PAID" && <SendDocumentsButton source="simulator/orders" id={o.id} />}
                       {canVerify && o.status === "PENDING" && o.providerToken && (
                         <Button type="button" size="sm" variant="outline" shape="rounded" disabled={verify.isPending} onClick={() => recheck(o)}><RefreshCw />Revérifier</Button>
                       )}

@@ -25,12 +25,14 @@ import { useToast } from "@/hooks/use-toast";
 import { useAdminFormations } from "@/hooks/useCatalogAdmin";
 import {
   useAcceptRegistration, useCancelRegistration, useConfirmPayment, useOpenPayments, useRejectPayment,
-  useRejectRegistration, useRemindPayment,
+  useRejectRegistration, useRemindPayment, useInviteToInterview, useRecordInterview,
 } from "@/hooks/usePayments";
 import { useRegistrationSearch, useRegistrationSummary } from "@/hooks/useRegistrationSearch";
 import { useDeleteRegistration, useUpdateRegistrationStatus } from "@/hooks/useRegistrations";
 import { csvRow, downloadCsv } from "@/lib/csv";
+import { saveBlob } from "@/lib/download";
 import { cn } from "@/lib/utils";
+import { proformaAdminService } from "@/services/api/adminOpsService";
 import { registrationService, type RegistrationQuery, type RegistrationStage } from "@/services/api/registrationService";
 import type { Registration, RegistrationStatus } from "@/types";
 import { formatAmount, PAYMENT_METHOD_LABELS, type AdminPayment, type PaymentMethod } from "@/types/payment.type";
@@ -70,6 +72,7 @@ export default function AdminCandidatures() {
   const canManagePayments = can("PAYMENTS_MANAGE");
   const canRecordPayments = can("PAYMENTS_RECORD");
   const canInvoice = can("INVOICES_MANAGE");
+  const canViewInvoices = can("INVOICES_VIEW");
   const canEnroll = can("ENROLLMENTS_MANAGE");
 
   // ── État dans l'URL ──
@@ -118,6 +121,8 @@ export default function AdminCandidatures() {
   const confirmPayment = useConfirmPayment();
   const rejectPayment = useRejectPayment();
   const remind = useRemindPayment();
+  const inviteToInterview = useInviteToInterview();
+  const recordInterview = useRecordInterview();
   const cancelRegistration = useCancelRegistration();
   const updateStatus = useUpdateRegistrationStatus();
   const deleteRegistration = useDeleteRegistration();
@@ -154,8 +159,13 @@ export default function AdminCandidatures() {
   const declaredOf = (r: Registration) => (paymentsByRegistration.get(r.id) ?? []).find((p) => p.status === "DECLARED");
 
   const drawerActions: DrawerActions = {
-    canDecide, canManagePayments, canRecordPayments, canInvoice,
+    canDecide, canManagePayments, canRecordPayments, canInvoice, canViewInvoices,
+    onSendProforma: (r) => void run(() => proformaAdminService.send(r.id), "Proforma envoyée avec le lien de paiement", "Envoi impossible"),
+    onDownloadProforma: (r) => void run(async () => saveBlob(await proformaAdminService.pdf(r.id), "proforma.pdf"), "Proforma téléchargée", "Proforma indisponible"),
     onAccept: (r) => setDialog({ kind: "accept", r }),
+    onInviteInterview: (r) => void run(() => inviteToInterview.mutateAsync(r.id), "Invitation envoyée", "Envoi impossible"),
+    onRecordInterview: (r, done, notes) => void run(() => recordInterview.mutateAsync({ id: r.id, done, notes }),
+      done ? "Entretien noté" : "Créneau noté", "Enregistrement impossible"),
     onReject: (r) => setDialog({ kind: "reject", r }),
     onCancel: (r) => setDialog({ kind: "cancel", r }),
     onInvoice: (r) => setDialog({ kind: "invoice", r }),

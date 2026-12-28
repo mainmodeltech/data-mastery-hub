@@ -6,6 +6,7 @@ import {
   emailLogAdminService,
   invoiceAdminService,
   type CreateInvoicePayload,
+  type CreditNotePayload,
 } from "@/services/api/adminOpsService";
 
 export const OPS_KEYS = {
@@ -43,10 +44,21 @@ export function useCreateInvoice() {
   });
 }
 
+export function useIssuePaymentDocuments() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (paymentId: string) => invoiceAdminService.issueForPayment(paymentId),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: OPS_KEYS.invoices });
+      qc.invalidateQueries({ queryKey: ["admin", "payments"] });
+    },
+  });
+}
+
 export function useCancelInvoice() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ number, reason }: { number: string; reason: string }) => invoiceAdminService.cancel(number, reason),
+    mutationFn: ({ number, ...payload }: { number: string } & CreditNotePayload) => invoiceAdminService.cancel(number, payload),
     onSuccess: () => qc.invalidateQueries({ queryKey: OPS_KEYS.invoices }),
   });
 }

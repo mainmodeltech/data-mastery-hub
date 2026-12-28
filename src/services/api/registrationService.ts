@@ -58,6 +58,14 @@ export const registrationService = {
   updateStatus: (id: string, status: RegistrationStatus) =>
     httpClient.patch<Registration>(`${ADMIN_PATH}/${id}/status`, { status }),
 
+  /** Envoyer (ou renvoyer) l'invitation a l'entretien de decouverte (admin) */
+  inviteToInterview: (id: string) =>
+    httpClient.post<Registration>(`${ADMIN_PATH}/${id}/interview/invite`),
+
+  /** Noter le creneau reserve (done=false) ou l'entretien fait (admin) */
+  recordInterview: (id: string, done: boolean, notes: string) =>
+    httpClient.post<Registration>(`${ADMIN_PATH}/${id}/interview`, { done, notes: notes.trim() || null }),
+
   /** Supprimer une inscription (admin) */
   delete: (id: string) =>
     httpClient.delete<void>(`${ADMIN_PATH}/${id}`),

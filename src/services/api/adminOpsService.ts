@@ -25,10 +25,40 @@ const paged = <T,>(res: ApiResponse<T[]>, page: number, size: number): Paged<T> 
 
 export type InvoiceStatus = "ISSUED" | "CANCELLED" | string;
 
+export type InvoiceKind = "GLOBAL" | "DEPOSIT" | "BALANCE" | "FULL";
+
+export const INVOICE_KIND_LABELS: Record<InvoiceKind, string> = {
+  GLOBAL: "Prestation entière",
+  DEPOSIT: "Acompte",
+  BALANCE: "Solde",
+  FULL: "Paiement total",
+};
+
+export interface CreditNote {
+  number: string;
+  issueDate: string;
+  amount: number;
+  reason: string;
+}
+
+export interface CreditNotePayload {
+  reason: string;
+  /** Absent : tout ce qui reste de la facture. */
+  amount?: number;
+  settlement?: string;
+}
+
+/** Ventes réglées en une fois, facturées comme les formations. */
+export type SaleSource = "coaching-requests" | "simulator/orders";
+
 export interface Invoice {
+  source?: "REGISTRATION" | "COACHING" | "SIMULATOR";
+  /** Avoirs émis sur cette facture. */
+  creditNotes?: CreditNote[];
+  kind?: InvoiceKind;
   id: string;
   number: string;
-  registrationId: string;
+  registrationId: string | null;
   status: InvoiceStatus;
   issueDate: string;
   dueDate: string | null;
@@ -58,7 +88,27 @@ export interface CreateInvoicePayload {
   notes?: string;
 }
 
+export const proformaAdminService = {
+  /** Envoie (ou renvoie) la proforma avec le lien de paiement ; retourne son numéro. */
+  send: async (registrationId: string): Promise<string> =>
+    (await httpClient.post<ApiResponse<string>>(`/admin/registrations/${registrationId}/proforma`)).data,
+
+  pdf: (registrationId: string): Promise<Blob> => httpClient.getBlob(`/admin/registrations/${registrationId}/proforma/pdf`),
+};
+
 export const invoiceAdminService = {
+  /** Émet la facture et le reçu d'un paiement confirmé et les envoie ; les renvoie s'ils existent déjà. */
+  issueForPayment: async (paymentId: string): Promise<{ receiptNumber: string; invoiceNumber: string | null }> =>
+    (await httpClient.post<ApiResponse<{ receiptNumber: string; invoiceNumber: string | null }>>(
+      `/admin/payments/${encodeURIComponent(paymentId)}/invoice`,
+    )).data,
+
+  /** Émet (ou renvoie) la facture et le reçu d'un coaching ou d'une commande payés. */
+  sendForSale: async (source: SaleSource, id: string): Promise<{ receiptNumber: string; invoiceNumber: string }> =>
+    (await httpClient.post<ApiResponse<{ receiptNumber: string; invoiceNumber: string }>>(
+      `/admin/${source}/${encodeURIComponent(id)}/documents`,
+    )).data,
+
   list: async (page = 0, size = 20, status?: string): Promise<Paged<Invoice>> =>
     paged(await httpClient.get<ApiResponse<Invoice[]>>("/admin/invoices", { params: { page, size, status } }), page, size),
 
@@ -68,8 +118,16 @@ export const invoiceAdminService = {
   create: async (registrationId: string, payload: CreateInvoicePayload): Promise<Invoice> =>
     (await httpClient.post<ApiResponse<Invoice>>(`/admin/registrations/${registrationId}/invoice`, payload)).data,
 
-  cancel: async (number: string, reason: string): Promise<Invoice> =>
-    (await httpClient.post<ApiResponse<Invoice>>(`/admin/invoices/${encodeURIComponent(number)}/cancel`, { reason })).data,
+  /** Émet un avoir : sur tout ce qui reste de la facture, ou sur le montant indiqué. */
+  cancel: async (number: string, payload: CreditNotePayload): Promise<Invoice> =>
+    (await httpClient.post<ApiResponse<Invoice>>(`/admin/invoices/${encodeURIComponent(number)}/cancel`, payload)).data,
+
+  creditNotePdf: (number: string, creditNote: string): Promise<Blob> =>
+    httpClient.getBlob(`/admin/invoices/${encodeURIComponent(number)}/credit-notes/${encodeURIComponent(creditNote)}/pdf`),
+
+  sendCreditNote: async (number: string, creditNote: string): Promise<void> => {
+    await httpClient.post<ApiResponse<null>>(`/admin/invoices/${encodeURIComponent(number)}/credit-notes/${encodeURIComponent(creditNote)}/send`);
+  },
 
   send: async (number: string, to?: string): Promise<void> => {
     await httpClient.post<ApiResponse<null>>(`/admin/invoices/${encodeURIComponent(number)}/send`, to ? { to } : undefined);

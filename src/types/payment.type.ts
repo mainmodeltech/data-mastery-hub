@@ -29,6 +29,10 @@ export const PAYMENT_STATUS_LABELS: Record<PaymentStatus, string> = {
 };
 
 export interface AdminPayment {
+  /** Numéro du reçu (paiement confirmé). */
+  receiptNumber?: string | null;
+  /** Facture en vigueur de ce paiement. */
+  invoiceNumber?: string | null;
   id: string;
   registrationId: string;
   firstName: string;
@@ -130,6 +134,8 @@ export interface PublicPayment {
   rejectionReason: string | null;
   /** true quand une facture en vigueur existe (GET /payments/{token}/invoice) */
   invoiceAvailable?: boolean;
+  /** true quand une proforma a été émise (GET /payments/{token}/proforma) */
+  proformaAvailable?: boolean;
   totalAmount: number;
   schedule: { installmentNumber: number; amount: number; dueDate: string | null; status: PaymentStatus }[];
   payTo: { phone: string | null; methods: PaymentMethod[] };

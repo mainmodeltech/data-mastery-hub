@@ -12,6 +12,7 @@ import { Button, Pill } from "@/components/shared";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import type { Registration, RegistrationStatus } from "@/types";
 import { formatAmount, PAYMENT_METHOD_LABELS, type AdminPayment, type PaymentMethod } from "@/types/payment.type";
+import { InterviewSection } from "./InterviewSection";
 import { stageLabel, stageOf, STATUS_LABELS } from "./stages";
 
 const stamp = (iso: string | null | undefined) => (iso ? format(new Date(iso), "d MMM yyyy 'à' HH:mm", { locale: fr }) : "—");
@@ -23,7 +24,12 @@ export interface DrawerActions {
   /** Saisir un paiement reçu hors site (la confirmation reste à la Finance). */
   canRecordPayments: boolean;
   canInvoice: boolean;
+  canViewInvoices: boolean;
+  onSendProforma: (r: Registration) => void;
+  onDownloadProforma: (r: Registration) => void;
   onAccept: (r: Registration) => void;
+  onInviteInterview: (r: Registration) => void;
+  onRecordInterview: (r: Registration, done: boolean, notes: string) => void;
   onReject: (r: Registration) => void;
   onCancel: (r: Registration) => void;
   onInvoice: (r: Registration) => void;
@@ -100,6 +106,17 @@ export function CandidateDrawer({
               <Row label="Origine">{r.source === "ADMIN" ? "Saisie manuelle" : r.source ? "Site web" : null}</Row>
             </Section>
 
+            {actions.canDecide && (
+              <Section title="Entretien (15 min)">
+                <InterviewSection
+                  key={r.id}
+                  registration={r}
+                  onInvite={() => actions.onInviteInterview(r)}
+                  onRecord={(done, notes) => actions.onRecordInterview(r, done, notes)}
+                />
+              </Section>
+            )}
+
             {(r.totalAmount || s) && (
               <Section title="Paiement">
                 <Row label="Payeur">{r.payerType === "COMPANY" ? "Entreprise" : r.payerType === "INDIVIDUAL" ? "Particulier" : null}</Row>
@@ -165,6 +182,12 @@ export function CandidateDrawer({
                       <Button type="button" variant="outline" shape="rounded" size="sm" onClick={() => actions.onComplete(r)}>Marquer terminé</Button>
                     )}
                   </>
+                )}
+                {actions.canViewInvoices && stage !== "NEW" && stage !== "ARCHIVED" && (
+                  <Button type="button" variant="outline" shape="rounded" size="sm" onClick={() => actions.onDownloadProforma(r)}>Voir la proforma</Button>
+                )}
+                {actions.canInvoice && (stage === "AWAITING_PAYMENT" || stage === "TO_CONFIRM") && (
+                  <Button type="button" variant="outline" shape="rounded" size="sm" onClick={() => actions.onSendProforma(r)}>Envoyer la proforma</Button>
                 )}
                 {actions.canInvoice && stage !== "NEW" && stage !== "ARCHIVED" && (
                   <Button type="button" variant="outline" shape="rounded" size="sm" onClick={() => actions.onInvoice(r)}>Facture</Button>

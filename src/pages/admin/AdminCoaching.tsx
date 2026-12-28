@@ -9,6 +9,7 @@ import { format } from "date-fns";
 import { fr } from "date-fns/locale";
 import { CheckCircle2, ExternalLink, FileImage, Loader2, Mail, UserCheck, X } from "lucide-react";
 
+import { SendDocumentsButton } from "@/components/admin/SendDocumentsButton";
 import { AdminLayout } from "@/components/admin/AdminLayout";
 import { EmptyState, ErrorNotice, errorMessage, Field, inputClass, Pager, ReasonDialog } from "@/components/admin/AdminKit";
 import { Button, Card, Pill } from "@/components/shared";
@@ -229,6 +230,7 @@ function Drawer({ request, onClose }: { request: CoachingRequestView; onClose: (
               <strong>Payé le {stamp(request.paidAt)}</strong>
               <span>{request.paidAmountXof ? formatAmount(request.paidAmountXof) : ""} · {request.paidChannel === "ONLINE" ? "en ligne" : `manuel, confirmé par ${request.confirmedBy}`}</span>
               <span className="text-xs text-ink-secondary">Le formateur et le responsable ont été prévenus par e-mail pour planifier les séances.</span>
+              <SendDocumentsButton source="coaching-requests" id={request.id} />
             </Card>
           )}
 
