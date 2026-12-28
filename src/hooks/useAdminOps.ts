@@ -6,6 +6,7 @@ import {
   emailLogAdminService,
   invoiceAdminService,
   type CreateInvoicePayload,
+  type CreditNotePayload,
 } from "@/services/api/adminOpsService";
 
 export const OPS_KEYS = {
@@ -57,7 +58,7 @@ export function useIssuePaymentDocuments() {
 export function useCancelInvoice() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ number, reason }: { number: string; reason: string }) => invoiceAdminService.cancel(number, reason),
+    mutationFn: ({ number, ...payload }: { number: string } & CreditNotePayload) => invoiceAdminService.cancel(number, payload),
     onSuccess: () => qc.invalidateQueries({ queryKey: OPS_KEYS.invoices }),
   });
 }

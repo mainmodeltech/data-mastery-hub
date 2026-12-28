@@ -34,7 +34,23 @@ export const INVOICE_KIND_LABELS: Record<InvoiceKind, string> = {
   FULL: "Paiement total",
 };
 
+export interface CreditNote {
+  number: string;
+  issueDate: string;
+  amount: number;
+  reason: string;
+}
+
+export interface CreditNotePayload {
+  reason: string;
+  /** Absent : tout ce qui reste de la facture. */
+  amount?: number;
+  settlement?: string;
+}
+
 export interface Invoice {
+  /** Avoirs émis sur cette facture. */
+  creditNotes?: CreditNote[];
   kind?: InvoiceKind;
   id: string;
   number: string;
@@ -92,8 +108,16 @@ export const invoiceAdminService = {
   create: async (registrationId: string, payload: CreateInvoicePayload): Promise<Invoice> =>
     (await httpClient.post<ApiResponse<Invoice>>(`/admin/registrations/${registrationId}/invoice`, payload)).data,
 
-  cancel: async (number: string, reason: string): Promise<Invoice> =>
-    (await httpClient.post<ApiResponse<Invoice>>(`/admin/invoices/${encodeURIComponent(number)}/cancel`, { reason })).data,
+  /** Émet un avoir : sur tout ce qui reste de la facture, ou sur le montant indiqué. */
+  cancel: async (number: string, payload: CreditNotePayload): Promise<Invoice> =>
+    (await httpClient.post<ApiResponse<Invoice>>(`/admin/invoices/${encodeURIComponent(number)}/cancel`, payload)).data,
+
+  creditNotePdf: (number: string, creditNote: string): Promise<Blob> =>
+    httpClient.getBlob(`/admin/invoices/${encodeURIComponent(number)}/credit-notes/${encodeURIComponent(creditNote)}/pdf`),
+
+  sendCreditNote: async (number: string, creditNote: string): Promise<void> => {
+    await httpClient.post<ApiResponse<null>>(`/admin/invoices/${encodeURIComponent(number)}/credit-notes/${encodeURIComponent(creditNote)}/send`);
+  },
 
   send: async (number: string, to?: string): Promise<void> => {
     await httpClient.post<ApiResponse<null>>(`/admin/invoices/${encodeURIComponent(number)}/send`, to ? { to } : undefined);

@@ -1,5 +1,6 @@
 /**
- * AdminFactures.tsx — factures (par paiement et globales) : liste, PDF, envoi par e-mail, annulation (motif).
+ * AdminFactures.tsx — factures (par paiement et globales) : liste, PDF, envoi par e-mail, avoirs.
+ * Une facture ne se modifie ni ne se supprime : elle se corrige par un avoir, total ou partiel.
  * Une facture est émise à chaque paiement confirmé ; une facture globale se crée depuis une inscription
  * (« Candidatures & paiements » → Inscrits → Facture).
  * Réservé SUPER_ADMIN et ADMIN.
@@ -10,7 +11,7 @@ import { fr } from "date-fns/locale";
 import { FileText, Loader2, Mail, Printer } from "lucide-react";
 
 import { AdminLayout } from "@/components/admin/AdminLayout";
-import { EmptyState, ErrorNotice, errorMessage, Field, inputClass, Pager, ReasonDialog } from "@/components/admin/AdminKit";
+import { EmptyState, ErrorNotice, errorMessage, Field, inputClass, Pager } from "@/components/admin/AdminKit";
 import { Button, Pill } from "@/components/shared";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useCancelInvoice, useInvoices, useSendInvoice } from "@/hooks/useAdminOps";
@@ -66,12 +67,68 @@ function SendDialog({ invoice, onClose }: { invoice: Invoice; onClose: () => voi
   );
 }
 
+const credited = (inv: Invoice) => (inv.creditNotes ?? []).reduce((sum, n) => sum + n.amount, 0);
+
+function CreditNoteDialog({ invoice, onClose }: { invoice: Invoice; onClose: () => void }) {
+  const { toast } = useToast();
+  const issue = useCancelInvoice();
+  const remaining = invoice.total - credited(invoice);
+  const [amount, setAmount] = useState(String(remaining));
+  const [reason, setReason] = useState("");
+  const [settlement, setSettlement] = useState("");
+  const value = Number(amount);
+  const valid = reason.trim() !== "" && Number.isInteger(value) && value > 0 && value <= remaining;
+
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!valid) return;
+    try {
+      await issue.mutateAsync({
+        number: invoice.number, reason: reason.trim(), amount: value, settlement: settlement.trim() || undefined,
+      });
+      toast({ title: "Avoir émis", description: `Avoir sur la facture ${invoice.number}.` });
+      onClose();
+    } catch (err) {
+      toast({ title: "Avoir impossible", description: errorMessage(err), variant: "destructive" });
+    }
+  };
+
+  return (
+    <Dialog open onOpenChange={(o) => !o && !issue.isPending && onClose()}>
+      <DialogContent className="max-w-md rounded-callout">
+        <DialogHeader>
+          <DialogTitle className="font-heading text-xl font-bold text-navy">Avoir sur la facture {invoice.number}</DialogTitle>
+          <DialogDescription className="text-ink-secondary">
+            La facture reste conservée. L'avoir est envoyé au client par e-mail. Cette action est définitive.
+          </DialogDescription>
+        </DialogHeader>
+        <form onSubmit={submit} className="flex flex-col gap-4">
+          <Field label="Montant annulé" htmlFor="cn-amount" hint={`Au plus ${formatAmount(remaining, invoice.currency)}. Le montant entier annule la facture.`}>
+            <input id="cn-amount" type="number" inputMode="numeric" min={1} max={remaining} step={1} required className={inputClass} value={amount} onChange={(e) => setAmount(e.target.value)} />
+          </Field>
+          <Field label="Motif" htmlFor="cn-reason" hint="Il figure sur l'avoir.">
+            <input id="cn-reason" required maxLength={1000} className={inputClass} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Erreur de montant, annulation, réduction accordée…" />
+          </Field>
+          <Field label="Que devient la somme ? (facultatif)" htmlFor="cn-settlement">
+            <input id="cn-settlement" maxLength={500} className={inputClass} value={settlement} onChange={(e) => setSettlement(e.target.value)} placeholder="remboursé par Wave le 5 janvier" />
+          </Field>
+          <div className="flex justify-end gap-3">
+            <Button type="button" variant="outline" shape="rounded" disabled={issue.isPending} onClick={onClose}>Fermer</Button>
+            <Button type="submit" variant="navy" shape="rounded" disabled={!valid || issue.isPending}>
+              {issue.isPending ? <Loader2 className="animate-spin" /> : "Émettre l'avoir"}
+            </Button>
+          </div>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 export default function AdminFactures() {
   const { toast } = useToast();
   const [page, setPage] = useState(0);
   const [status, setStatus] = useState("");
   const { data, isLoading, isError } = useInvoices(page, status || undefined);
-  const cancel = useCancelInvoice();
   const [sending, setSending] = useState<Invoice | null>(null);
   const [cancelling, setCancelling] = useState<Invoice | null>(null);
   const [busyPdf, setBusyPdf] = useState<string | null>(null);
@@ -84,6 +141,23 @@ export default function AdminFactures() {
       toast({ title: "Téléchargement impossible", description: errorMessage(err), variant: "destructive" });
     } finally {
       setBusyPdf(null);
+    }
+  };
+
+  const downloadCreditNote = async (invoice: Invoice, number: string) => {
+    try {
+      saveBlob(await invoiceAdminService.creditNotePdf(invoice.number, number), `Avoir-${number}.pdf`);
+    } catch (err) {
+      toast({ title: "Téléchargement impossible", description: errorMessage(err), variant: "destructive" });
+    }
+  };
+
+  const sendCreditNote = async (invoice: Invoice, number: string) => {
+    try {
+      await invoiceAdminService.sendCreditNote(invoice.number, number);
+      toast({ title: "Avoir envoyé", description: `Avoir ${number} envoyé par e-mail.` });
+    } catch (err) {
+      toast({ title: "Envoi impossible", description: errorMessage(err), variant: "destructive" });
     }
   };
 
@@ -131,7 +205,20 @@ export default function AdminFactures() {
               <tbody>
                 {invoices.map((inv) => (
                   <tr key={inv.id} className="border-b border-[#E7E0D4] last:border-b-0">
-                    <td className="px-4 py-3 font-semibold text-navy">{inv.number}</td>
+                    <td className="px-4 py-3">
+                      <div className="font-semibold text-navy">{inv.number}</div>
+                      {(inv.creditNotes ?? []).map((n) => (
+                        <div key={n.number} className="mt-1 flex items-center gap-2 whitespace-nowrap text-xs text-ink-secondary" title={n.reason}>
+                          <span>{n.number} · −{formatAmount(n.amount, inv.currency)}</span>
+                          <button type="button" className="rounded p-1 hover:text-navy" onClick={() => void downloadCreditNote(inv, n.number)} aria-label={`PDF de l'avoir ${n.number}`}>
+                            <Printer className="h-3.5 w-3.5" />
+                          </button>
+                          <button type="button" className="rounded p-1 hover:text-navy" onClick={() => void sendCreditNote(inv, n.number)} aria-label={`Envoyer l'avoir ${n.number}`}>
+                            <Mail className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                      ))}
+                    </td>
                     <td className="px-4 py-3">
                       <div className="font-medium text-ink">{inv.buyerName}</div>
                       {inv.purchaseOrderRef && <div className="text-xs text-ink-secondary">BC {inv.purchaseOrderRef}</div>}
@@ -153,7 +240,7 @@ export default function AdminFactures() {
                         {inv.status !== "CANCELLED" && (
                           <>
                             <Button type="button" variant="outline" shape="rounded" size="sm" onClick={() => setSending(inv)}><Mail /> Envoyer</Button>
-                            <Button type="button" variant="outline" shape="rounded" size="sm" className="border-transparent text-error" onClick={() => setCancelling(inv)}>Annuler</Button>
+                            <Button type="button" variant="outline" shape="rounded" size="sm" className="border-transparent text-error" onClick={() => setCancelling(inv)}>Avoir</Button>
                           </>
                         )}
                       </div>
@@ -166,27 +253,11 @@ export default function AdminFactures() {
         )}
 
         {data && <Pager page={data.pagination.page} totalPages={data.pagination.totalPages} totalElements={data.pagination.totalElements} onChange={setPage} />}
-        <p className="flex items-center gap-2 text-xs text-ink-secondary"><FileText className="h-4 w-4" /> Une facture annulée reste conservée avec son motif ; émettez-en une nouvelle si nécessaire.</p>
+        <p className="flex items-center gap-2 text-xs text-ink-secondary"><FileText className="h-4 w-4" /> Une facture ne se supprime pas : corrigez-la par un avoir, puis émettez-en une nouvelle si nécessaire.</p>
       </div>
 
       {sending && <SendDialog invoice={sending} onClose={() => setSending(null)} />}
-      {cancelling && (
-        <ReasonDialog
-          title={`Annuler la facture ${cancelling.number}`}
-          description="La facture est conservée comme annulée. Cette action est définitive."
-          confirmLabel="Annuler la facture"
-          onClose={() => setCancelling(null)}
-          onSubmit={async (reason) => {
-            try {
-              await cancel.mutateAsync({ number: cancelling.number, reason });
-              toast({ title: "Facture annulée" });
-              setCancelling(null);
-            } catch (err) {
-              toast({ title: "Annulation impossible", description: errorMessage(err), variant: "destructive" });
-            }
-          }}
-        />
-      )}
+      {cancelling && <CreditNoteDialog invoice={cancelling} onClose={() => setCancelling(null)} />}
     </AdminLayout>
   );
 }
