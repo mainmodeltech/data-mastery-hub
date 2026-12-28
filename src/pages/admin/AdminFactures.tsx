@@ -223,7 +223,11 @@ export default function AdminFactures() {
                       <div className="font-medium text-ink">{inv.buyerName}</div>
                       {inv.purchaseOrderRef && <div className="text-xs text-ink-secondary">BC {inv.purchaseOrderRef}</div>}
                     </td>
-                    <td className="px-4 py-3 text-ink-secondary">{inv.kind ? INVOICE_KIND_LABELS[inv.kind] : "—"}</td>
+                    <td className="px-4 py-3 text-ink-secondary">
+                      {inv.kind ? INVOICE_KIND_LABELS[inv.kind] : "—"}
+                      {inv.source === "COACHING" && <div className="text-xs">Coaching</div>}
+                      {inv.source === "SIMULATOR" && <div className="text-xs">Simulateur</div>}
+                    </td>
                     <td className="px-4 py-3 text-ink-secondary">{day(inv.issueDate)}</td>
                     <td className="px-4 py-3 text-ink-secondary">{day(inv.dueDate)}</td>
                     <td className="px-4 py-3 text-right font-semibold">{formatAmount(inv.total, inv.currency)}</td>

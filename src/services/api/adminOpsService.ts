@@ -48,13 +48,17 @@ export interface CreditNotePayload {
   settlement?: string;
 }
 
+/** Ventes réglées en une fois, facturées comme les formations. */
+export type SaleSource = "coaching-requests" | "simulator/orders";
+
 export interface Invoice {
+  source?: "REGISTRATION" | "COACHING" | "SIMULATOR";
   /** Avoirs émis sur cette facture. */
   creditNotes?: CreditNote[];
   kind?: InvoiceKind;
   id: string;
   number: string;
-  registrationId: string;
+  registrationId: string | null;
   status: InvoiceStatus;
   issueDate: string;
   dueDate: string | null;
@@ -97,6 +101,12 @@ export const invoiceAdminService = {
   issueForPayment: async (paymentId: string): Promise<{ receiptNumber: string; invoiceNumber: string | null }> =>
     (await httpClient.post<ApiResponse<{ receiptNumber: string; invoiceNumber: string | null }>>(
       `/admin/payments/${encodeURIComponent(paymentId)}/invoice`,
+    )).data,
+
+  /** Émet (ou renvoie) la facture et le reçu d'un coaching ou d'une commande payés. */
+  sendForSale: async (source: SaleSource, id: string): Promise<{ receiptNumber: string; invoiceNumber: string }> =>
+    (await httpClient.post<ApiResponse<{ receiptNumber: string; invoiceNumber: string }>>(
+      `/admin/${source}/${encodeURIComponent(id)}/documents`,
     )).data,
 
   list: async (page = 0, size = 20, status?: string): Promise<Paged<Invoice>> =>
