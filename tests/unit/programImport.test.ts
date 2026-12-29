@@ -88,6 +88,14 @@ test("programme : quatre travaux au plus par module, ceux déjà présents compr
   assert.equal(p.lessons.length, 1);
 });
 
+test("programme : un lien /sql du laboratoire est annoncé comme atelier SQL", () => {
+  const p = parseProgramRows([H,
+    row({ 0: "M1", 1: "Atelier", 2: "Notebook", 8: "Atelier SQL M1", 9: `${LABO}/sql/?module=M1` }),
+  ], { labUrl: LABO });
+  assert.deepEqual(p.errors, []);
+  assert.deepEqual(previewProgramImport([], p, LABO)[0].lessons.map((l) => l.detail), ["Ressource · Atelier SQL"]);
+});
+
 test("programme : notebook = ressource du laboratoire", () => {
   const p = parseProgramRows([H,
     row({ 0: "M1", 1: "N", 2: "Notebook", 8: "Notebook M1", 9: `${LABO}/ouvrir/M1` }),

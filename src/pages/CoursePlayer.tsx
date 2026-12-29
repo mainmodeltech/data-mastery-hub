@@ -31,7 +31,7 @@ import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { useToast } from "@/hooks/use-toast";
 import { buildCourseView, findResumeLessonId, lessonLabel, lessonTitleWithoutLabel } from "@/lib/course";
 import { assignmentSummary } from "@/lib/assignment";
-import { isLabUrl, labResource } from "@/lib/labo";
+import { LAB_LABEL, labKind, labResource } from "@/lib/labo";
 import { LABO_URL } from "@/config/labo";
 import { ASSIGNMENT_KIND_LABELS, formatDuration, type Lesson, type LessonResource } from "@/types/course.type";
 
@@ -54,14 +54,14 @@ function PreviewOnly({ what }: { what: string }) {
 }
 
 function ResourceRow({ r, locked }: { r: LessonResource; locked: boolean }) {
-  const notebook = isLabUrl(r.url, LABO_URL);
+  const lab = labKind(r.url, LABO_URL);
   return (
     <div className="flex items-center gap-3 border-b border-[#E7E0D4] py-3">
       <span
-        className={`${notebook ? "w-[68px] bg-navy" : "w-[38px]"} shrink-0 rounded-lg py-1.5 text-center text-[0.6875rem] font-extrabold text-white`}
-        style={notebook ? undefined : { background: FILE_COLORS[r.fileType] ?? "#4A5566" }}
+        className={`${lab ? "w-[72px] bg-navy" : "w-[38px]"} shrink-0 rounded-lg py-1.5 text-center text-[0.6875rem] font-extrabold text-white`}
+        style={lab ? undefined : { background: FILE_COLORS[r.fileType] ?? "#4A5566" }}
       >
-        {notebook ? "Notebook" : r.fileType}
+        {lab ? LAB_LABEL[lab] : r.fileType}
       </span>
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="truncate text-[0.9375rem] font-semibold text-ink">{r.name}</span>
