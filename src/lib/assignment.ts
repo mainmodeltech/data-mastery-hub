@@ -30,6 +30,14 @@ export function countsForProgress(lesson: { type: string; assignment?: Assignmen
   return lesson.type !== "ASSIGNMENT" || lesson.assignment?.required === true;
 }
 
+/**
+ * La leçon doit être terminée pour ouvrir le module suivant : un live, à date fixe, ne bloque jamais (il compte toujours
+ * dans la progression). Même règle que le serveur (`CourseLesson.blocksNextModule`).
+ */
+export function blocksNextModule(lesson: { type: string; assignment?: AssignmentSettings | null }): boolean {
+  return lesson.type !== "LIVE" && countsForProgress(lesson);
+}
+
 /** Ligne de résumé d'un travail dans la liste du programme : « TP · 3 jours · obligatoire ». */
 export function assignmentSummary(a: AssignmentSettings | null | undefined, kindLabels: Record<string, string>): string {
   if (!a) return "Travail à rendre";

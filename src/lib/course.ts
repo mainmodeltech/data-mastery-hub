@@ -1,4 +1,4 @@
-import { countsForProgress } from "@/lib/assignment";
+import { blocksNextModule, countsForProgress } from "@/lib/assignment";
 import type { CourseContent, CourseModule, Lesson, LessonProgress } from "@/types/course.type";
 
 export type LessonState = "done" | "current" | "todo" | "locked";
@@ -15,7 +15,7 @@ export interface CourseView {
 
 /**
  * Déblocage séquentiel : un module s'ouvre quand toutes les leçons publiées du précédent sont
- * terminées, quiz compris (Lot 6). Une tentative réussie marque la leçon QUIZ comme terminée
+ * terminées, quiz compris, lives exceptés (Lot 6). Une tentative réussie marque la leçon QUIZ comme terminée
  * côté serveur (contrat : src/types/evaluation.type.ts).
  */
 export function buildCourseView(content: CourseContent, progress: LessonProgress[]): CourseView {
@@ -31,8 +31,8 @@ export function buildCourseView(content: CourseContent, progress: LessonProgress
     let previousComplete = true;
     for (const m of content.modules) {
       if (!previousComplete) lockedModules.add(m.id);
-      // Un travail facultatif ne bloque jamais ; un travail obligatoire se rend (déposé, pas forcément validé)
-      const required = m.lessons.filter((l) => l.status !== "DRAFT" && countsForProgress(l));
+      // Ni un live ni un travail facultatif ne bloquent ; un travail obligatoire se rend (déposé, pas forcément validé)
+      const required = m.lessons.filter((l) => l.status !== "DRAFT" && blocksNextModule(l));
       previousComplete = previousComplete && required.every((l) => completed.has(l.id));
     }
   }
