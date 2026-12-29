@@ -6,9 +6,13 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
+      args:
+        # Laboratoire de notebooks, ex. https://labo.model-technologie.com (facultatif, lu à la construction)
+        VITE_LABO_URL: ${VITE_LABO_URL:-}
     container_name: model-tech-prod-frontend
     environment:
       VITE_API_BASE_URL: https://api.model-technologie.com
+      LABO_ORIGIN: ${VITE_LABO_URL:-}
     networks:
       - dokploy-network
     restart: unless-stopped

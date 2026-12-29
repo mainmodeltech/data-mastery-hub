@@ -19,6 +19,7 @@ import {
 import { Button, Card } from "@/components/shared";
 import { DemoDataBanner, LearnerShell } from "@/components/learner/LearnerShell";
 import { ResourceLink } from "@/components/learner/ResourceLink";
+import { NotebookPanel } from "@/components/learner/NotebookPanel";
 import { ProgrammePanel } from "@/components/learner/ProgrammePanel";
 import { LockedProgramme } from "@/components/learner/LockedProgramme";
 import { LessonQuestions } from "@/components/learner/LessonQuestions";
@@ -30,6 +31,8 @@ import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { useToast } from "@/hooks/use-toast";
 import { buildCourseView, findResumeLessonId, lessonLabel, lessonTitleWithoutLabel } from "@/lib/course";
 import { assignmentSummary } from "@/lib/assignment";
+import { isLabUrl, labResource } from "@/lib/labo";
+import { LABO_URL } from "@/config/labo";
 import { ASSIGNMENT_KIND_LABELS, formatDuration, type Lesson, type LessonResource } from "@/types/course.type";
 
 const FILE_COLORS: Record<string, string> = { PDF: "#9A2E06", XLSX: "#1F6B4F", PBIX: "#8A5A00" };
@@ -51,13 +54,14 @@ function PreviewOnly({ what }: { what: string }) {
 }
 
 function ResourceRow({ r, locked }: { r: LessonResource; locked: boolean }) {
+  const notebook = isLabUrl(r.url, LABO_URL);
   return (
     <div className="flex items-center gap-3 border-b border-[#E7E0D4] py-3">
       <span
-        className="w-[38px] shrink-0 rounded-lg py-1.5 text-center text-[0.6875rem] font-extrabold text-white"
-        style={{ background: FILE_COLORS[r.fileType] ?? "#4A5566" }}
+        className={`${notebook ? "w-[68px] bg-navy" : "w-[38px]"} shrink-0 rounded-lg py-1.5 text-center text-[0.6875rem] font-extrabold text-white`}
+        style={notebook ? undefined : { background: FILE_COLORS[r.fileType] ?? "#4A5566" }}
       >
-        {r.fileType}
+        {notebook ? "Notebook" : r.fileType}
       </span>
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="truncate text-[0.9375rem] font-semibold text-ink">{r.name}</span>
@@ -306,7 +310,13 @@ export default function CoursePlayer({ preview = false }: { preview?: boolean })
   const { id: formationId, lessonId } = useParams<{ id: string; lessonId: string }>();
   const navigate = useNavigate();
   const { toast } = useToast();
-  const isDesktop = useMediaQuery("(min-width: 1024px)");
+  const wide = useMediaQuery("(min-width: 1024px)");
+  // Notebook ouvert : la mise en page ne change plus. Passer de l'une à l'autre (fenêtre redimensionnée, plein écran)
+  // rechargerait le notebook et ferait perdre ce qui n'est pas enregistré.
+  const [notebookOpen, setNotebookOpen] = useState(false);
+  const layout = useRef(wide);
+  if (!notebookOpen) layout.current = wide;
+  const isDesktop = layout.current;
   const { data: result, isLoading, isError, error } = useLearnerCourse(formationId, preview);
   const setProgress = useSetLessonProgress(formationId ?? "");
 
@@ -372,6 +382,8 @@ export default function CoursePlayer({ preview = false }: { preview?: boolean })
   const label = lessonLabel(lesson.title);
   const title = lessonTitleWithoutLabel(lesson.subtitle ?? lesson.title);
   const resources = lesson.resources;
+  // Un travail pas encore commencé ne montre ni consignes ni ressources : son notebook non plus
+  const notebook = instructionsHidden ? null : labResource(resources, LABO_URL);
 
   const body = (
     <div className="flex min-w-0 flex-col gap-5">
@@ -380,15 +392,19 @@ export default function CoursePlayer({ preview = false }: { preview?: boolean })
         <h2 className="font-heading text-2xl font-extrabold text-navy lg:text-[1.875rem]">{label && `${label} · `}{title}</h2>
       </div>
 
-      <LessonBody
-        lesson={lesson}
-        formationId={formationId}
-        formationTitle={course.content.title}
-        startAt={position}
-        preview={preview}
-        onProgress={(s) => save(isDone, s)}
-        onEnded={() => save(true, duration)}
-      />
+      {/* Leçon « Ressource » avec un notebook : il remplace la carte d'annonce */}
+      {!(notebook && lesson.type === "RESOURCE") && (
+        <LessonBody
+          lesson={lesson}
+          formationId={formationId}
+          formationTitle={course.content.title}
+          startAt={position}
+          preview={preview}
+          onProgress={(s) => save(isDone, s)}
+          onEnded={() => save(true, duration)}
+        />
+      )}
+      {notebook && <NotebookPanel key={`${lesson.id}-${notebook.url}`} url={notebook.url} name={notebook.name} labUrl={LABO_URL} onOpenChange={setNotebookOpen} />}
       {lesson.type === "VIDEO" && !lesson.videoEmbedUrl && duration > 0 && (
         <div className="flex justify-between text-[0.8125rem] text-ink-secondary">
           <span>{formatDuration(position)} / {formatDuration(duration)}</span>
@@ -450,7 +466,7 @@ export default function CoursePlayer({ preview = false }: { preview?: boolean })
             ))
           ))}
         {!instructionsHidden && tab === "description" && (
-          <p className="text-sm leading-relaxed text-ink-secondary">{lesson.description ?? "Pas de description pour cette leçon."}</p>
+          <p className="whitespace-pre-line text-sm leading-relaxed text-ink-secondary">{lesson.description ?? "Pas de description pour cette leçon."}</p>
         )}
         {tab === "notes" && (preview ? <PreviewOnly what="Les notes personnelles" /> : <Notes lessonId={lesson.id} />)}
         {tab === "questions" && (preview ? <PreviewOnly what="Les questions à l'équipe" /> : <LessonQuestions lessonId={lesson.id} disabled={result?.demo} />)}
@@ -504,7 +520,7 @@ export default function CoursePlayer({ preview = false }: { preview?: boolean })
               </button>
             </div>
           )}
-          <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr),360px]">
+          <div className={`grid items-start gap-6 ${notebook ? "" : "xl:grid-cols-[minmax(0,1fr),360px]"}`}>
             {body}
             {sidebar}
           </div>

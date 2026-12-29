@@ -15,6 +15,8 @@ COPY . .
 ARG VITE_API_BASE_URL
 ARG VITE_RECAPTCHA_SITE_KEY
 ARG VITE_ENABLE_DEMO_DATA
+# Laboratoire de notebooks (ex. https://labo.model-technologie.com) ; vide = les notebooks restent de simples liens
+ARG VITE_LABO_URL
 
 RUN npm run build
 # Outil de prerendu : version epinglee, hors package.json
@@ -27,13 +29,15 @@ FROM nginx:1.30-alpine
 COPY --from=builder /app/dist /usr/share/nginx/html
 # Modeles nginx : les variables ci-dessous y sont injectees au demarrage (en-tetes de securite)
 COPY nginx/ /etc/nginx/templates/
-ENV NGINX_ENVSUBST_FILTER="^(CSP_HEADER_NAME|API_ORIGIN|MEDIA_ORIGIN)\$"
+ENV NGINX_ENVSUBST_FILTER="^(CSP_HEADER_NAME|API_ORIGIN|MEDIA_ORIGIN|LABO_ORIGIN)\$"
 # Report-Only : les violations sont signalees dans la console sans rien bloquer. Passer a
 # Content-Security-Policy (variable d'environnement du conteneur) apres une semaine sans signalement.
 ENV CSP_HEADER_NAME="Content-Security-Policy-Report-Only"
 # Origine de l'API (ex. https://api-staging.model-technologie.com) et du stockage de fichiers
 ENV API_ORIGIN=""
 ENV MEDIA_ORIGIN=""
+# Origine du laboratoire autorisée en iframe : même valeur que VITE_LABO_URL
+ENV LABO_ORIGIN=""
 
 EXPOSE 80
 

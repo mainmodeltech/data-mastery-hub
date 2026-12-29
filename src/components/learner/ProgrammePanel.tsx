@@ -9,10 +9,15 @@ import { Check, ChevronDown, CircleHelp, ClipboardCheck, Lock, Play, Radio, File
 import { ProgressBar } from "@/components/shared";
 import type { CourseContent, Lesson } from "@/types/course.type";
 import type { CourseView } from "@/lib/course";
+import { labResource } from "@/lib/labo";
+import { LABO_URL } from "@/config/labo";
 import { cn } from "@/lib/utils";
 
 function TypeIcon({ lesson }: { lesson: Lesson }) {
   const cls = "h-3.5 w-3.5 shrink-0 text-ink-secondary";
+  if (lesson.type === "RESOURCE" && labResource(lesson.resources, LABO_URL)) {
+    return <span className="shrink-0 rounded-pill bg-navy px-2 py-0.5 text-[0.625rem] font-extrabold uppercase text-white">Notebook</span>;
+  }
   if (lesson.type === "QUIZ") return <CircleHelp className={cls} />;
   if (lesson.type === "RESOURCE") return <FileText className={cls} />;
   if (lesson.type === "LIVE") return <Radio className={cls} />;
