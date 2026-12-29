@@ -1,7 +1,8 @@
 /** Import d'un programme (modules / leçons) depuis un fichier Excel ou CSV : aperçu, rapport d'erreurs, ajout à l'état local. */
 import { useRef } from "react";
 
-import { applyProgramImport, lessonTypeLabel, parseProgramRows, previewProgramImport, type ParsedProgram } from "@/lib/import/programImport";
+import { applyProgramImport, parseProgramRows, previewProgramImport, type ParsedProgram } from "@/lib/import/programImport";
+import { LABO_URL } from "@/config/labo";
 import type { CourseModule } from "@/types/course.type";
 import { ImportDialogShell, type Analysis } from "./ImportDialogShell";
 
@@ -17,9 +18,9 @@ export function ImportProgramDialog({ open, onOpenChange, modules, onApply }: Pr
   const parsed = useRef<ParsedProgram | null>(null);
 
   const analyse = (rows: string[][]): Analysis => {
-    const p = parseProgramRows(rows);
+    const p = parseProgramRows(rows, { labUrl: LABO_URL, modules });
     parsed.current = p;
-    const preview = previewProgramImport(modules, p);
+    const preview = previewProgramImport(modules, p, LABO_URL);
     return {
       errors: p.errors,
       count: p.lessons.length,
@@ -32,7 +33,7 @@ export function ImportProgramDialog({ open, onOpenChange, modules, onApply }: Pr
                 <span className="font-bold">{m.title}</span>{" "}
                 <span className="text-ink-secondary">{m.isNew ? "(nouveau module)" : "(module existant : leçons ajoutées à la suite)"}</span>
                 <ul className="list-disc pl-5">
-                  {m.lessons.map((l, i) => <li key={i}>{l.title} <span className="text-ink-secondary">· {lessonTypeLabel(l.type)}</span></li>)}
+                  {m.lessons.map((l, i) => <li key={i}>{l.title} <span className="text-ink-secondary">· {l.detail}</span></li>)}
                 </ul>
               </li>
             ))}

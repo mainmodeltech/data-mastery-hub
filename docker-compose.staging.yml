@@ -13,12 +13,15 @@ services:
         VITE_API_BASE_URL: ${VITE_API_BASE_URL:?VITE_API_BASE_URL est obligatoire (ex. https://api-staging.model-technologie.com)}
         # Cle de SITE reCAPTCHA v3 (publique). Le domaine du staging doit etre declare dans la console Google.
         VITE_RECAPTCHA_SITE_KEY: ${VITE_RECAPTCHA_SITE_KEY:?VITE_RECAPTCHA_SITE_KEY est obligatoire}
+        # Laboratoire de notebooks, ex. https://labo-staging.model-technologie.com (facultatif)
+        VITE_LABO_URL: ${VITE_LABO_URL:-}
     container_name: model-tech-staging-frontend
     environment:
       # En-tetes de securite (lus au demarrage du conteneur, pas au build)
       CSP_HEADER_NAME: ${CSP_HEADER_NAME:-Content-Security-Policy-Report-Only}
       API_ORIGIN: ${VITE_API_BASE_URL}
       MEDIA_ORIGIN: ${MEDIA_ORIGIN:-}
+      LABO_ORIGIN: ${VITE_LABO_URL:-}
     networks:
       - dokploy-network
     restart: unless-stopped

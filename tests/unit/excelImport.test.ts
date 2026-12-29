@@ -25,9 +25,11 @@ test("excel : conversion des cellules", () => {
 test("excel : le modèle de programme .xlsx s'importe comme le CSV", async () => {
   const p = parseProgramRows(await readModel("modele-programme.xlsx"));
   assert.deepEqual(p.errors, []);
-  assert.equal(p.lessons.length, 3);
+  assert.equal(p.lessons.length, 5);
   assert.equal(p.lessons[0].lesson.durationSeconds, 480);
   assert.equal(p.lessons[1].lesson.liveAt, "2026-12-15T18:30");
+  assert.equal(p.lessons[3].lesson.type, "RESOURCE");
+  assert.deepEqual(p.lessons[4].lesson.assignment, { kind: "TP", dueAmount: 7, dueUnit: "DAYS", required: false });
 });
 
 test("excel : le modèle de quiz .xlsx s'importe comme le CSV", async () => {

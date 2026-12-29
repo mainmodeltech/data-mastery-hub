@@ -1,9 +1,16 @@
 /**
  * Import en masse d'un programme (modules / leçons) depuis un tableau — fonctions pures.
  * Colonnes : Module ; Leçon ; Type ; Durée (min) ; Description ; Lien vidéo ; Date du live ;
- * Lien du live ; Ressource (nom) ; Ressource (lien). Ajout seulement, nouvelles leçons en brouillon.
+ * Lien du live ; Ressource (nom) ; Ressource (lien) ; puis, pour un travail à rendre : Nature ; Délai ;
+ * Obligatoire. Ajout seulement, nouvelles leçons en brouillon.
+ * Le type « Notebook » est une ressource dont le lien est celui du laboratoire.
  */
-import type { CourseModule, Lesson, LessonType } from "../../types/course.type.ts";
+import {
+  ASSIGNMENT_KIND_LABELS,
+  type AssignmentKind, type AssignmentSettings, type CourseModule, type Lesson, type LessonType,
+} from "../../types/course.type.ts";
+import { MAX_ASSIGNMENTS_PER_MODULE, assignmentProblem, assignmentSummary, countAssignments, defaultAssignment } from "../assignment.ts";
+import { isLabUrl, labResource } from "../labo.ts";
 import { toRecords } from "./sheet.ts";
 
 export interface ImportError { line: number; message: string }
@@ -16,7 +23,11 @@ export interface ParsedLesson {
 
 export interface ParsedProgram { lessons: ParsedLesson[]; errors: ImportError[] }
 
-const TYPES: Record<string, LessonType> = { video: "VIDEO", ressource: "RESOURCE", live: "LIVE", quiz: "QUIZ" };
+const TYPES: Record<string, LessonType> = {
+  video: "VIDEO", ressource: "RESOURCE", notebook: "RESOURCE", live: "LIVE", quiz: "QUIZ", "travail a rendre": "ASSIGNMENT",
+};
+const TYPE_LIST = "Vidéo, Ressource, Notebook, Live, Quiz ou Travail à rendre";
+const KINDS: Record<string, AssignmentKind> = { tp: "TP", exercice: "EXERCICE", pratique: "PRATIQUE" };
 const TYPE_LABEL: Record<LessonType, string> = { VIDEO: "Vidéo", RESOURCE: "Ressource", LIVE: "Live", QUIZ: "Quiz", ASSIGNMENT: "Travail à rendre" };
 export const lessonTypeLabel = (t: LessonType) => TYPE_LABEL[t];
 
@@ -44,7 +55,42 @@ function fileTypeOf(url: string): string {
 
 const REQUIRED = ["module", "lecon", "type"];
 
-export function parseProgramRows(rows: string[][]): ParsedProgram {
+/** Colonnes « Nature », « Délai » et « Obligatoire » d'un travail à rendre ; toutes facultatives. */
+function parseAssignment(c: Record<string, string>, err: (message: string) => void): AssignmentSettings {
+  const a = defaultAssignment();
+  const kind = c["nature"] ?? "";
+  if (kind) {
+    const k = KINDS[norm(kind)];
+    if (k) a.kind = k;
+    else err(`nature inconnue "${kind}" (attendu : TP, Exercice ou Pratique)`);
+  }
+  const due = c["delai"] ?? "";
+  if (due) {
+    const m = /^(\d+)\s*(jours?|j|heures?|h)?$/.exec(norm(due));
+    if (!m) err(`délai invalide "${due}" (par exemple « 7 jours » ou « 48 heures » ; vide = sans échéance)`);
+    else {
+      a.dueAmount = Number(m[1]);
+      a.dueUnit = m[2]?.startsWith("h") ? "HOURS" : "DAYS"; // un nombre seul compte des jours
+      const problem = assignmentProblem(a);
+      if (problem) err(problem);
+    }
+  }
+  const required = c["obligatoire"] ?? "";
+  if (required) {
+    if (["oui", "x", "1"].includes(norm(required))) a.required = true;
+    else if (!["non", "0"].includes(norm(required))) err(`« Obligatoire » invalide "${required}" (attendu : oui ou non)`);
+  }
+  return a;
+}
+
+export interface ProgramImportContext {
+  /** Adresse du laboratoire : un lien « Notebook » doit en venir. Vide : non contrôlé. */
+  labUrl?: string;
+  /** Programme actuel : un module a un nombre limité de travaux, ceux déjà présents comptent. */
+  modules?: CourseModule[];
+}
+
+export function parseProgramRows(rows: string[][], context: ProgramImportContext = {}): ParsedProgram {
   const { headers, records } = toRecords(rows);
   const errors: ImportError[] = [];
   const lessons: ParsedLesson[] = [];
@@ -67,8 +113,8 @@ export function parseProgramRows(rows: string[][]): ParsedProgram {
 
     const typeRaw = c["type"] ?? "";
     const type = TYPES[norm(typeRaw)];
-    if (!typeRaw) err("le type est obligatoire (Vidéo, Ressource, Live ou Quiz)");
-    else if (!type) err(`type inconnu "${typeRaw}" (attendu : Vidéo, Ressource, Live ou Quiz)`);
+    if (!typeRaw) err(`le type est obligatoire (${TYPE_LIST})`);
+    else if (!type) err(`type inconnu "${typeRaw}" (attendu : ${TYPE_LIST})`);
 
     let durationSeconds: number | null = null;
     const dur = c["duree min"] ?? "";
@@ -96,6 +142,21 @@ export function parseProgramRows(rows: string[][]): ParsedProgram {
     if (resUrl && !resName) err("le nom de la ressource est obligatoire quand un lien est fourni");
     if (resName && !resUrl) err("le lien de la ressource est obligatoire quand un nom est fourni");
 
+    if (norm(typeRaw) === "notebook") {
+      if (!resUrl) err("un notebook a besoin de son lien (colonne « Ressource (lien) »)");
+      else if (context.labUrl && !isLabUrl(resUrl, context.labUrl)) err(`le lien "${resUrl}" n'est pas une adresse du laboratoire`);
+    }
+
+    let assignment: AssignmentSettings | undefined;
+    if (type === "ASSIGNMENT") {
+      assignment = parseAssignment(c, err);
+      const count = countAssignments(context.modules?.find((m) => sameTitle(m.title, moduleTitle))?.lessons ?? [])
+        + lessons.filter((l) => l.lesson.type === "ASSIGNMENT" && sameTitle(l.moduleTitle, moduleTitle)).length;
+      if (count >= MAX_ASSIGNMENTS_PER_MODULE) err(`le module « ${moduleTitle} » aurait plus de ${MAX_ASSIGNMENTS_PER_MODULE} travaux`);
+    } else if (type && (c["nature"] || c["delai"] || c["obligatoire"])) {
+      err("Nature, Délai et Obligatoire ne concernent qu'un « Travail à rendre »");
+    }
+
     if (errors.length > before || !type) continue;
     lessons.push({
       line,
@@ -110,6 +171,7 @@ export function parseProgramRows(rows: string[][]): ParsedProgram {
         liveAt,
         liveUrl: liveUrl || null,
         quiz: type === "QUIZ" ? { questionCount: 5, passThreshold: 70, maxAttempts: null } : null,
+        ...(assignment ? { assignment } : {}),
         resources: resName && resUrl ? [{ id: `new-${newKey()}`, name: resName, fileType: fileTypeOf(resUrl), url: resUrl, lockedUntilQuiz: false }] : [],
       },
     });
@@ -119,10 +181,17 @@ export function parseProgramRows(rows: string[][]): ParsedProgram {
 
 const sameTitle = (a: string, b: string) => norm(a) === norm(b);
 
-export interface ProgramPreviewModule { title: string; isNew: boolean; lessons: { title: string; type: LessonType }[] }
+export interface ProgramPreviewModule { title: string; isNew: boolean; lessons: { title: string; type: LessonType; detail: string }[] }
+
+/** « Vidéo », « Ressource · Notebook », « Travail à rendre · TP · 7 jours · facultatif ». */
+function lessonDetail(lesson: ParsedLesson["lesson"], labUrl: string | undefined): string {
+  const label = TYPE_LABEL[lesson.type];
+  if (lesson.type === "ASSIGNMENT") return `${label} · ${assignmentSummary(lesson.assignment, ASSIGNMENT_KIND_LABELS)}`;
+  return labResource(lesson.resources, labUrl) ? `${label} · Notebook` : label;
+}
 
 /** Aperçu : modules touchés (nouveaux ou existants) et leçons qui seront ajoutées, dans l'ordre du fichier. */
-export function previewProgramImport(modules: CourseModule[], parsed: ParsedProgram): ProgramPreviewModule[] {
+export function previewProgramImport(modules: CourseModule[], parsed: ParsedProgram, labUrl?: string): ProgramPreviewModule[] {
   const out: ProgramPreviewModule[] = [];
   for (const { moduleTitle, lesson } of parsed.lessons) {
     let m = out.find((x) => sameTitle(x.title, moduleTitle));
@@ -131,7 +200,7 @@ export function previewProgramImport(modules: CourseModule[], parsed: ParsedProg
       m = { title: existing?.title ?? moduleTitle, isNew: !existing, lessons: [] };
       out.push(m);
     }
-    m.lessons.push({ title: lesson.title, type: lesson.type });
+    m.lessons.push({ title: lesson.title, type: lesson.type, detail: lessonDetail(lesson, labUrl) });
   }
   return out;
 }
