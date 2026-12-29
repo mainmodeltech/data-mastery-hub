@@ -1,5 +1,5 @@
 /**
- * Notebook du laboratoire affiché dans le lecteur de cours (iframe d'une AUTRE origine : le notebook d'un
+ * Notebook ou atelier SQL du laboratoire affiché dans le lecteur de cours (iframe d'une AUTRE origine : le notebook d'un
  * apprenant ne peut pas lire la session du site). Chargé à la demande : le premier lancement pèse lourd.
  * Le laboratoire envoie `{ type: "labo:pret" }` quand le notebook est affiché ; rien d'autre n'est échangé.
  */
@@ -8,11 +8,28 @@ import { Download, ExternalLink, Loader2, Maximize2, Monitor, Play } from "lucid
 
 import { Button, Card } from "@/components/shared";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
-import { notebookDownloadUrl } from "@/lib/labo";
+import { LAB_LABEL, labKind, notebookDownloadUrl, type LabKind } from "@/lib/labo";
 
 /** Téléphone, ou tablette tenue à la main : un notebook s'y écrit mal. Une petite fenêtre d'ordinateur passe. */
 const PHONE = "(max-width: 767px), (pointer: coarse) and (max-width: 1023px)";
 const SLOW_AFTER_MS = 30_000;
+
+const TEXTS: Record<LabKind, { phone: string; intro: string; open: string; loading: string; footer: string }> = {
+  notebook: {
+    phone: "Le notebook",
+    intro: "Le notebook s'exécute dans votre navigateur, sans rien installer. Le premier lancement télécharge quelques dizaines de Mo ; les suivants sont beaucoup plus rapides.",
+    open: "Ouvrir le notebook",
+    loading: "Chargement du laboratoire…",
+    footer: "Enregistrez avec Ctrl + S. Pour rendre votre travail, téléchargez-le depuis le notebook : menu Fichier, puis Télécharger.",
+  },
+  atelier: {
+    phone: "L'atelier",
+    intro: "Les tables à gauche, votre requête au centre, le résultat en dessous : tout s'exécute dans votre navigateur, sans rien installer. Le premier lancement télécharge environ 15 Mo ; les suivants sont beaucoup plus rapides.",
+    open: "Ouvrir l'atelier SQL",
+    loading: "Chargement de l'atelier…",
+    footer: "Vos requêtes sont gardées dans ce navigateur. Pour rendre votre travail : bouton « Mon travail (.sql) », puis déposez le fichier dans le travail à rendre.",
+  },
+};
 
 export function NotebookPanel({ url, name, labUrl, onOpenChange }: {
   url: string; name: string; labUrl: string;
@@ -26,6 +43,8 @@ export function NotebookPanel({ url, name, labUrl, onOpenChange }: {
   const frame = useRef<HTMLIFrameElement>(null);
   const box = useRef<HTMLDivElement>(null);
   const download = notebookDownloadUrl(url, labUrl);
+  const kind = labKind(url, labUrl) ?? "notebook";
+  const text = TEXTS[kind];
 
   useEffect(() => {
     onOpenChange(open);
@@ -54,7 +73,7 @@ export function NotebookPanel({ url, name, labUrl, onOpenChange }: {
         <Monitor className="h-7 w-7 text-navy" aria-hidden="true" />
         <p className="font-heading text-lg font-bold text-navy">Un ordinateur est nécessaire</p>
         <p className="text-sm text-ink-secondary">
-          Le notebook « {name} » s'écrit au clavier sur un grand écran. Ouvrez cette leçon depuis un ordinateur :
+          {text.phone} « {name} » s'utilise au clavier sur un grand écran. Ouvrez cette leçon depuis un ordinateur :
           votre travail y sera gardé dans le navigateur.
         </p>
       </Card>
@@ -78,15 +97,12 @@ export function NotebookPanel({ url, name, labUrl, onOpenChange }: {
   if (!open) {
     return (
       <Card radius="stat" variant="sand" className="flex flex-col items-start gap-3 p-8">
-        <span className="rounded-pill bg-navy px-2.5 py-0.5 text-[0.6875rem] font-extrabold uppercase text-white">Notebook</span>
+        <span className="rounded-pill bg-navy px-2.5 py-0.5 text-[0.6875rem] font-extrabold uppercase text-white">{LAB_LABEL[kind]}</span>
         <p className="font-heading text-lg font-bold text-navy">{name}</p>
-        <p className="text-sm text-ink-secondary">
-          Le notebook s'exécute dans votre navigateur, sans rien installer. Le premier lancement télécharge quelques
-          dizaines de Mo ; les suivants sont beaucoup plus rapides.
-        </p>
+        <p className="text-sm text-ink-secondary">{text.intro}</p>
         <div className="flex flex-wrap gap-2">
           <Button type="button" variant="navy" shape="rounded" size="sm" onClick={() => setOpen(true)}>
-            <Play className="h-4 w-4" /> Ouvrir le notebook
+            <Play className="h-4 w-4" /> {text.open}
           </Button>
           {links}
         </div>
@@ -97,7 +113,7 @@ export function NotebookPanel({ url, name, labUrl, onOpenChange }: {
   return (
     <div ref={box} className="flex flex-col gap-2 bg-white [&:fullscreen]:p-3">
       <div className="flex flex-wrap items-center gap-2">
-        <span className="mr-auto rounded-pill bg-navy px-2.5 py-0.5 text-[0.6875rem] font-extrabold uppercase text-white">Notebook</span>
+        <span className="mr-auto rounded-pill bg-navy px-2.5 py-0.5 text-[0.6875rem] font-extrabold uppercase text-white">{LAB_LABEL[kind]}</span>
         <Button type="button" variant="outline" shape="rounded" size="sm" onClick={() => void box.current?.requestFullscreen()}>
           <Maximize2 className="h-4 w-4" /> Plein écran
         </Button>
@@ -105,7 +121,7 @@ export function NotebookPanel({ url, name, labUrl, onOpenChange }: {
       </div>
       {!ready && (
         <div role="status" className="flex flex-wrap items-center gap-2 text-sm text-ink-secondary">
-          <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> Chargement du laboratoire…
+          <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> {text.loading}
           {slow && (
             <span className="w-full rounded-card bg-warning-bg px-4 py-3 text-warning">
               C'est plus long que prévu. Avec une connexion lente, patientez encore. Sinon, rechargez la page ou
@@ -122,9 +138,7 @@ export function NotebookPanel({ url, name, labUrl, onOpenChange }: {
         allow="fullscreen; clipboard-write"
         className="h-[78vh] min-h-[560px] w-full flex-1 rounded-[12px] border border-[#D6CEC0] bg-white"
       />
-      <p className="text-[0.8125rem] text-ink-secondary">
-        Enregistrez avec Ctrl + S. Pour rendre votre travail, téléchargez-le depuis le notebook : menu Fichier, puis Télécharger.
-      </p>
+      <p className="text-[0.8125rem] text-ink-secondary">{text.footer}</p>
     </div>
   );
 }

@@ -10,7 +10,7 @@ import {
   type AssignmentKind, type AssignmentSettings, type CourseModule, type Lesson, type LessonType,
 } from "../../types/course.type.ts";
 import { MAX_ASSIGNMENTS_PER_MODULE, assignmentProblem, assignmentSummary, countAssignments, defaultAssignment } from "../assignment.ts";
-import { isLabUrl, labResource } from "../labo.ts";
+import { isLabUrl, LAB_LABEL, labKind, labResource } from "../labo.ts";
 import { toRecords } from "./sheet.ts";
 
 export interface ImportError { line: number; message: string }
@@ -187,7 +187,8 @@ export interface ProgramPreviewModule { title: string; isNew: boolean; lessons: 
 function lessonDetail(lesson: ParsedLesson["lesson"], labUrl: string | undefined): string {
   const label = TYPE_LABEL[lesson.type];
   if (lesson.type === "ASSIGNMENT") return `${label} · ${assignmentSummary(lesson.assignment, ASSIGNMENT_KIND_LABELS)}`;
-  return labResource(lesson.resources, labUrl) ? `${label} · Notebook` : label;
+  const lab = labKind(labResource(lesson.resources, labUrl)?.url, labUrl);
+  return lab ? `${label} · ${LAB_LABEL[lab]}` : label;
 }
 
 /** Aperçu : modules touchés (nouveaux ou existants) et leçons qui seront ajoutées, dans l'ordre du fichier. */

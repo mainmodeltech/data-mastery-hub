@@ -21,6 +21,15 @@ export function isLabUrl(url: string | null | undefined, labUrl: string | null |
   return !!u && !!lab && u.origin === lab.origin;
 }
 
+/** Ce qu'ouvre une adresse du laboratoire : un notebook, ou l'atelier SQL (« /sql/?module=M1 »). */
+export type LabKind = "notebook" | "atelier";
+export const LAB_LABEL: Record<LabKind, string> = { notebook: "Notebook", atelier: "Atelier SQL" };
+
+export function labKind(url: string | null | undefined, labUrl: string | null | undefined): LabKind | null {
+  if (!url || !isLabUrl(url, labUrl)) return null;
+  return /^\/sql(\/|$)/.test(new URL(url).pathname) ? "atelier" : "notebook";
+}
+
 /**
  * Notebook de départ d'une adresse « /ouvrir/M1 » : « /telecharger/M1.ipynb », servi en pièce jointe par le
  * laboratoire. null pour toute autre adresse. Le travail de l'apprenant, lui, se télécharge depuis le notebook.
