@@ -9,7 +9,7 @@ import { fr } from "date-fns/locale";
 import { AlertTriangle, Copy, Eye, EyeOff, Loader2, Pencil, Plus, Search, Trash2 } from "lucide-react";
 
 import { AdminLayout } from "@/components/admin/AdminLayout";
-import { ConfirmDialog, EmptyState, ErrorNotice, errorMessage, Field, inputClass, SwitchRow } from "@/components/admin/AdminKit";
+import { ConfirmDialog, EmptyState, ErrorNotice, errorMessage, Field, inputClass, SwitchRow, Pager } from "@/components/admin/AdminKit";
 import { Button, Card, Pill, ProgressBar } from "@/components/shared";
 import {
   Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle,
@@ -17,10 +17,11 @@ import {
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
 import {
-  useCreatePromoCode, useDeletePromoCode, usePromoCodes, useTogglePromoCodeActive, useUpdatePromoCode,
+  useCreatePromoCode, useDeletePromoCode, useAllPromoCodes, useTogglePromoCodeActive, useUpdatePromoCode,
 } from "@/hooks/usePromoCodes";
 import { cn } from "@/lib/utils";
 import { MAX_PROMO_DISCOUNT, type CreatePromoCodeDTO, type PromoCode } from "@/types/promo-code.type";
+import { usePagination } from "@/hooks/usePagination";
 
 type Filter = "all" | "active" | "inactive" | "expired" | "full" | "fix";
 
@@ -160,7 +161,7 @@ export default function AdminPromoCodes() {
   const { can } = useAuth();
   const canManage = can("PROMO_MANAGE");
   const { toast } = useToast();
-  const { data, isLoading, isError } = usePromoCodes(0, 200);
+  const { data, isLoading, isError } = useAllPromoCodes();
   const toggle = useTogglePromoCodeActive();
   const remove = useDeletePromoCode();
   const [filter, setFilter] = useState<Filter>("all");
@@ -170,7 +171,6 @@ export default function AdminPromoCodes() {
   const [deleting, setDeleting] = useState<PromoCode | null>(null);
 
   const codes = useMemo(() => data?.content ?? [], [data]);
-  const total = data?.totalElements ?? codes.length;
   const toFix = codes.filter(isOver);
   const usesTotal = codes.reduce((s, c) => s + c.usageCount, 0);
 
@@ -197,6 +197,7 @@ export default function AdminPromoCodes() {
       }
     });
   }, [codes, filter, search]);
+  const paged = usePagination(visible, { resetKey: `${filter}|${search}` });
 
   const copy = async (c: PromoCode) => {
     try { await navigator.clipboard.writeText(c.code); toast({ title: "Code copié", description: c.code }); } catch { /* presse-papier indisponible */ }
@@ -205,7 +206,7 @@ export default function AdminPromoCodes() {
   return (
     <AdminLayout
       title="Codes de parrainage"
-      description={`${total} code${total > 1 ? "s" : ""} · ${usesTotal} utilisation${usesTotal > 1 ? "s" : ""}`}
+      description={`${codes.length} code${codes.length > 1 ? "s" : ""} · ${usesTotal} utilisation${usesTotal > 1 ? "s" : ""}`}
       actions={canManage ? <Button type="button" size="sm" shape="rounded" onClick={() => setCreating(true)}><Plus />Nouveau code</Button> : undefined}
     >
       <div className="flex flex-col gap-5">
@@ -255,7 +256,7 @@ export default function AdminPromoCodes() {
                   </tr>
                 </thead>
                 <tbody>
-                  {visible.map((c) => {
+                  {paged.items.map((c) => {
                     const st = statusOf(c);
                     return (
                       <tr key={c.id} className="border-b border-[#E7E0D4] last:border-b-0">
@@ -298,7 +299,7 @@ export default function AdminPromoCodes() {
             </div>
           </Card>
         )}
-        {total > codes.length && <p className="text-xs text-ink-secondary">{codes.length} codes affichés sur {total}.</p>}
+        {visible.length > 0 && <Pager {...paged.pager} />}
       </div>
 
       {(creating || editing) && <PromoDialog code={editing} onClose={() => { setCreating(false); setEditing(null); }} />}

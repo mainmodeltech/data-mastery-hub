@@ -10,7 +10,7 @@ import { fr } from "date-fns/locale";
 import { ArrowLeft, CalendarDays, Download, Loader2, Mail, MapPin, Pencil, Plus, Search, Send, Trash2, Users, Video } from "lucide-react";
 
 import { AdminLayout } from "@/components/admin/AdminLayout";
-import { ConfirmDialog, EmptyState, ErrorNotice, errorMessage, Field, inputClass, SwitchRow } from "@/components/admin/AdminKit";
+import { ConfirmDialog, EmptyState, ErrorNotice, errorMessage, Field, inputClass, SwitchRow, Pager } from "@/components/admin/AdminKit";
 import { Button, Card, Pill, ProgressBar } from "@/components/shared";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import {
@@ -24,6 +24,7 @@ import {
   ATTENDANCE_LABELS, FORMAT_LABELS, STATUS_LABELS,
   type AdminMasterclass, type Attendance, type MasterclassFormat, type MasterclassPayload, type MasterclassStatus,
 } from "@/services/api/masterclassService";
+import { usePagination } from "@/hooks/usePagination";
 
 const STATUS_PILL: Record<MasterclassStatus, "neutral" | "success" | "warning" | "info"> = { DRAFT: "neutral", OPEN: "success", CLOSED: "warning", DONE: "info" };
 const ATTENDANCE_PILL: Record<Attendance, "neutral" | "success" | "error"> = { REGISTERED: "neutral", ATTENDED: "success", ABSENT: "error" };
@@ -177,6 +178,7 @@ function EventDetail({ event, canManage, onBack, onEdit }: { event: AdminMasterc
     return items.filter((r) => (filter === "ALL" || r.attendance === filter)
       && (!q || `${r.firstName} ${r.lastName} ${r.email} ${r.phone ?? ""} ${r.company ?? ""} ${r.profile ?? ""}`.toLowerCase().includes(q)));
   }, [items, search, filter]);
+  const paged = usePagination(visible, { resetKey: `${filter}|${search}` });
   const fill = event.capacity ? Math.min(100, Math.round((event.registered / event.capacity) * 100)) : 0;
 
   const exportCsv = () => {
@@ -242,7 +244,7 @@ function EventDetail({ event, canManage, onBack, onEdit }: { event: AdminMasterc
                 <tr><th scope="col" className="px-4 py-3 font-semibold">Inscrit</th><th scope="col" className="px-4 py-3 font-semibold">Contact</th><th scope="col" className="px-4 py-3 font-semibold">Profil</th><th scope="col" className="px-4 py-3 font-semibold">Le</th><th scope="col" className="px-4 py-3 font-semibold">Présence</th></tr>
               </thead>
               <tbody>
-                {visible.map((r) => (
+                {paged.items.map((r) => (
                   <tr key={r.id} className="border-b border-[#E7E0D4] last:border-b-0">
                     <td className="px-4 py-3"><div className="font-semibold text-ink">{r.firstName} {r.lastName}</div>{r.company && <div className="text-xs text-ink-secondary">{r.company}</div>}</td>
                     <td className="px-4 py-3"><a href={`mailto:${r.email}`} className="text-navy hover:text-cta">{r.email}</a><div className="text-xs text-ink-secondary">{r.phone}</div></td>
@@ -263,7 +265,7 @@ function EventDetail({ event, canManage, onBack, onEdit }: { event: AdminMasterc
           </div>
         </Card>
       )}
-      {data && data.total > items.length && <p className="text-xs text-ink-secondary">{items.length} inscrits affichés sur {data.total}.</p>}
+      {visible.length > 0 && <Pager {...paged.pager} />}
       {messaging && <MessageDialog event={event} onClose={() => setMessaging(false)} />}
     </div>
   );

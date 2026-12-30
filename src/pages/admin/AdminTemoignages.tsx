@@ -6,7 +6,7 @@ import { useMemo, useState } from "react";
 import { Eye, EyeOff, Loader2, Pencil, Plus, Search, Star, Trash2 } from "lucide-react";
 
 import { AdminLayout } from "@/components/admin/AdminLayout";
-import { ConfirmDialog, EmptyState, ErrorNotice, errorMessage, Field, inputClass, SwitchRow } from "@/components/admin/AdminKit";
+import { ConfirmDialog, EmptyState, ErrorNotice, errorMessage, Field, inputClass, SwitchRow, Pager } from "@/components/admin/AdminKit";
 import { Button, Card, Pill } from "@/components/shared";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useAuth } from "@/hooks/useAuth";
@@ -17,6 +17,7 @@ import {
 import { cn } from "@/lib/utils";
 import type { Testimonial, TestimonialRequest } from "@/types/testimonial.types";
 import { TESTIMONIAL_EMPTY_FORM } from "@/types/testimonial.types";
+import { usePagination } from "@/hooks/usePagination";
 
 function Stars({ value, onChange }: { value: number; onChange?: (n: number) => void }) {
   return (
@@ -113,6 +114,8 @@ export default function AdminTemoignages() {
     { key: "DRAFT", label: "Brouillons", n: items.length - published },
   ];
 
+  const paged = usePagination(visible, { resetKey: `${filter}|${search}` });
+
   return (
     <AdminLayout
       title="Témoignages"
@@ -138,7 +141,7 @@ export default function AdminTemoignages() {
         {!isLoading && !isError && visible.length === 0 && <EmptyState title={items.length === 0 ? "Aucun témoignage" : "Aucun témoignage ne correspond"} text={items.length === 0 ? "Ajoutez le premier témoignage pour le montrer sur le site." : undefined} />}
 
         <ul className="flex flex-col gap-3">
-          {visible.map((t) => (
+          {paged.items.map((t) => (
             <li key={t.id}>
               <Card radius="stat" className="flex flex-wrap items-start gap-4 border border-[#E7E0D4] p-4">
                 <div className="min-w-0 flex-1 basis-72">
@@ -163,6 +166,7 @@ export default function AdminTemoignages() {
             </li>
           ))}
         </ul>
+        {visible.length > 0 && <Pager {...paged.pager} />}
       </div>
 
       {(creating || editing) && <TestimonialDialog item={editing} onClose={() => { setCreating(false); setEditing(null); }} />}

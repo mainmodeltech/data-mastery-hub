@@ -1,6 +1,7 @@
 // src/hooks/usePromoCodes.ts
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { promoCodeService } from '@/services/api';
+import { fetchAllPages } from '@/lib/pagination';
 import { QUERY_CONFIG } from '@/config/constants';
 import {CreatePromoCodeDTO, UpdatePromoCodeDTO} from "@/types/promo-code.type.ts";
 
@@ -14,6 +15,18 @@ export const PROMO_CODE_KEYS = {
 };
 
 /** Admin: liste paginée */
+/** Tous les codes (toutes les pages du serveur) : recherche, filtres et pagination se font à l'écran. */
+export function useAllPromoCodes() {
+    return useQuery({
+        queryKey: PROMO_CODE_KEYS.list({ page: -1, size: -1 }),
+        queryFn: async () => ({
+            content: await fetchAllPages((page, size) =>
+                promoCodeService.getAll(page, size).then((r) => ({ data: r.content, pagination: r }))),
+        }),
+        staleTime: QUERY_CONFIG.staleTime,
+    });
+}
+
 export function usePromoCodes(page = 0, size = 20) {
     return useQuery({
         queryKey: PROMO_CODE_KEYS.list({ page, size }),

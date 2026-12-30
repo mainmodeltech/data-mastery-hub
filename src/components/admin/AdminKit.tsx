@@ -2,13 +2,14 @@
  * AdminKit — petits éléments d'interface partagés par les pages du backoffice (design system).
  * Champs de formulaire, interrupteur, confirmation de suppression, état vide.
  */
-import { useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { Loader2 } from "lucide-react";
 
 import { Button } from "@/components/shared";
 import {
   Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle,
 } from "@/components/ui/dialog";
+import { PAGE_SIZES, pageWindow } from "@/lib/pagination";
 import { cn } from "@/lib/utils";
 
 export const inputClass =
@@ -145,20 +146,76 @@ export function errorMessage(e: unknown, fallback = "Une erreur est survenue."):
   return e instanceof Error && e.message && !/^Erreur \d+$/.test(e.message) ? e.message : fallback;
 }
 
-/** Pagination simple (précédent / suivant) pour les listes serveur. */
+/**
+ * Pagination des listes : numéros de page, précédent / suivant et, si `onPageSizeChange` est fourni, nombre de lignes.
+ * Au changement de page, on remonte en haut de la liste si son début est sorti de l'écran.
+ */
 export function Pager({
-  page, totalPages, totalElements, onChange,
-}: { page: number; totalPages: number; totalElements: number; onChange: (page: number) => void }) {
-  if (totalPages <= 1) {
-    return <p className="text-xs text-ink-secondary">{totalElements} élément{totalElements > 1 ? "s" : ""}</p>;
+  page, totalPages, totalElements, onChange, pageSize, onPageSizeChange,
+}: {
+  page: number;
+  totalPages: number;
+  totalElements: number;
+  onChange: (page: number) => void;
+  pageSize?: number;
+  onPageSizeChange?: (size: number) => void;
+}) {
+  const ref = useRef<HTMLElement>(null);
+  const resizable = !!pageSize && !!onPageSizeChange && totalElements > PAGE_SIZES[0];
+  const count = `${totalElements} élément${totalElements > 1 ? "s" : ""}`;
+
+  if (totalPages <= 1 && !resizable) {
+    return <p className="text-xs text-ink-secondary">{count}</p>;
   }
+
+  const go = (next: number) => {
+    onChange(next);
+    const list = ref.current?.parentElement;
+    if (list && list.getBoundingClientRect().top < 0) list.scrollIntoView({ block: "start" });
+  };
+
   return (
-    <div className="flex items-center justify-between gap-3 text-sm">
-      <span className="text-xs text-ink-secondary">{totalElements} éléments · page {page + 1} sur {totalPages}</span>
-      <div className="flex gap-2">
-        <Button type="button" variant="outline" shape="rounded" size="sm" disabled={page <= 0} onClick={() => onChange(page - 1)}>Précédent</Button>
-        <Button type="button" variant="outline" shape="rounded" size="sm" disabled={page >= totalPages - 1} onClick={() => onChange(page + 1)}>Suivant</Button>
+    <nav ref={ref} aria-label="Pagination" className="flex flex-wrap items-center justify-between gap-3 text-sm">
+      <span className="text-xs text-ink-secondary">
+        {pageSize ? `${page * pageSize + 1}–${Math.min(totalElements, (page + 1) * pageSize)} sur ${totalElements}` : `${count} · page ${page + 1} sur ${totalPages}`}
+      </span>
+      <div className="flex flex-wrap items-center gap-2">
+        {resizable && (
+          <label className="mr-2 flex items-center gap-2 text-xs text-ink-secondary">
+            Par page
+            <select
+              value={pageSize}
+              onChange={(e) => onPageSizeChange(Number(e.target.value))}
+              className="rounded-lg border border-[#D6CEC0] bg-white px-2 py-1.5 text-sm text-ink outline-none focus:border-navy"
+            >
+              {PAGE_SIZES.map((s) => <option key={s} value={s}>{s}</option>)}
+            </select>
+          </label>
+        )}
+        {totalPages > 1 && (
+          <>
+            <Button type="button" variant="outline" shape="rounded" size="sm" disabled={page <= 0} onClick={() => go(page - 1)}>Précédent</Button>
+            {pageWindow(page, totalPages).map((p, i) => p === "gap" ? (
+              <span key={`gap-${i}`} aria-hidden="true" className="px-1 text-ink-secondary">…</span>
+            ) : (
+              <button
+                key={p}
+                type="button"
+                aria-label={`Page ${p + 1}`}
+                aria-current={p === page ? "page" : undefined}
+                onClick={() => go(p)}
+                className={cn(
+                  "hidden h-9 min-w-9 rounded-lg px-2 text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-navy sm:inline-block",
+                  p === page ? "bg-navy text-white" : "text-ink hover:bg-app-bg",
+                )}
+              >
+                {p + 1}
+              </button>
+            ))}
+            <Button type="button" variant="outline" shape="rounded" size="sm" disabled={page >= totalPages - 1} onClick={() => go(page + 1)}>Suivant</Button>
+          </>
+        )}
       </div>
-    </div>
+    </nav>
   );
 }

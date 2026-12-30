@@ -7,7 +7,7 @@ import { useState } from "react";
 import { Loader2, Pencil, Plus, Trash2 } from "lucide-react";
 
 import { AdminLayout } from "@/components/admin/AdminLayout";
-import { ConfirmDialog, EmptyState, ErrorNotice, errorMessage, Field, inputClass, SwitchRow } from "@/components/admin/AdminKit";
+import { ConfirmDialog, EmptyState, ErrorNotice, errorMessage, Field, inputClass, SwitchRow, Pager } from "@/components/admin/AdminKit";
 import { Button, Card, Pill } from "@/components/shared";
 import {
   Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle,
@@ -15,6 +15,7 @@ import {
 import { useAdminDomains, useDeleteDomain, useSaveDomain } from "@/hooks/useCatalogAdmin";
 import { useToast } from "@/hooks/use-toast";
 import type { AdminDomain, DomainPayload } from "@/types/catalogAdmin.type";
+import { usePagination } from "@/hooks/usePagination";
 
 const EMPTY: DomainPayload = { name: "", slug: "", description: "", badge: "", comingSoon: false, visible: true, displayOrder: 0 };
 
@@ -98,6 +99,8 @@ export default function AdminDomaines() {
   const sorted = [...domains].sort((a, b) => a.displayOrder - b.displayOrder);
   const nextOrder = sorted.length ? sorted[sorted.length - 1].displayOrder + 1 : 0;
 
+  const paged = usePagination(sorted);
+
   return (
     <AdminLayout
       title="Domaines"
@@ -114,7 +117,7 @@ export default function AdminDomaines() {
             action={<Button type="button" shape="rounded" onClick={() => setCreating(true)}><Plus />Nouveau domaine</Button>}
           />
         )}
-        {sorted.map((d) => (
+        {paged.items.map((d) => (
           <Card key={d.id} radius="stat" className="flex flex-wrap items-start gap-4 border border-[#E7E0D4] p-5">
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-info-bg font-heading text-sm font-extrabold text-navy">
               {d.displayOrder}
@@ -137,6 +140,7 @@ export default function AdminDomaines() {
             </div>
           </Card>
         ))}
+        {sorted.length > 0 && <Pager {...paged.pager} />}
       </div>
 
       {creating && <DomainDialog key="new" domain={null} open onOpenChange={(o) => !o && setCreating(false)} nextOrder={nextOrder} />}

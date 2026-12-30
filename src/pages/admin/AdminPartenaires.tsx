@@ -8,7 +8,7 @@ import { useRef, useState } from "react";
 import { ExternalLink, Loader2, Pencil, Plus, Trash2, Upload } from "lucide-react";
 
 import { AdminLayout } from "@/components/admin/AdminLayout";
-import { ConfirmDialog, EmptyState, ErrorNotice, errorMessage, Field, inputClass, SwitchRow } from "@/components/admin/AdminKit";
+import { ConfirmDialog, EmptyState, ErrorNotice, errorMessage, Field, inputClass, SwitchRow, Pager } from "@/components/admin/AdminKit";
 import { Button, Card, Pill } from "@/components/shared";
 import {
   Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle,
@@ -16,6 +16,7 @@ import {
 import { useAdminPartners, useDeletePartner, useSavePartner } from "@/hooks/useCatalogAdmin";
 import { useToast } from "@/hooks/use-toast";
 import type { AdminPartner, PartnerPayload } from "@/types/catalogAdmin.type";
+import { usePagination } from "@/hooks/usePagination";
 
 const MAX_LOGO_MB = 2;
 
@@ -147,6 +148,8 @@ export default function AdminPartenaires() {
   const [creating, setCreating] = useState(false);
   const [deleting, setDeleting] = useState<AdminPartner | null>(null);
 
+  const paged = usePagination(partners);
+
   return (
     <AdminLayout
       title="Partenaires"
@@ -163,7 +166,7 @@ export default function AdminPartenaires() {
             action={canManage ? <Button type="button" shape="rounded" onClick={() => setCreating(true)}><Plus />Nouveau partenaire</Button> : undefined}
           />
         )}
-        {partners.map((p) => (
+        {paged.items.map((p) => (
           <Card key={p.id} radius="stat" className="flex flex-wrap items-start gap-4 border border-[#E7E0D4] p-5">
             <span className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[#E7E0D4] bg-white font-heading text-lg font-extrabold text-navy">
               {p.logoUrl ? <img src={p.logoUrl} alt="" className="h-full w-full object-contain p-1" /> : p.name.slice(0, 2).toUpperCase()}
@@ -188,6 +191,7 @@ export default function AdminPartenaires() {
             </div>
           </Card>
         ))}
+        {partners.length > 0 && <Pager {...paged.pager} />}
       </div>
 
       {creating && <PartnerDialog key="new" partner={null} open onOpenChange={(o) => !o && setCreating(false)} />}

@@ -6,7 +6,9 @@ import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { Award, Download, MessageCircle, Plus, Search } from "lucide-react";
 
+import { Pager } from "@/components/admin/AdminKit";
 import { Button, Card, Pill } from "@/components/shared";
+import { usePagination } from "@/hooks/usePagination";
 import { cn } from "@/lib/utils";
 import { csvRow, downloadCsv } from "@/lib/csv";
 import {
@@ -151,6 +153,8 @@ export function LearnersTab({
     [tracking.learners, segment, query, sort],
   );
 
+  const paged = usePagination(visible, { resetKey: `${segment}|${query}|${sort}`, remember: `suivi:${tracking.sessionId}` });
+
   const chips: { value: SegmentFilter; label: string; count: number }[] = [
     { value: "ALL", label: "Tous", count: tracking.learners.length },
     { value: "TO_FOLLOW", label: "À suivre", count: toFollow },
@@ -243,7 +247,7 @@ export function LearnersTab({
         {tracking.learners.length > 0 && visible.length === 0 && (
           <p className="px-4 py-6 text-sm text-ink-secondary">Aucun apprenant ne correspond à ce filtre.</p>
         )}
-        {visible.map((l) => (
+        {paged.items.map((l) => (
           <LearnerRow
             key={l.learnerId}
             l={l}
@@ -255,6 +259,8 @@ export function LearnersTab({
           />
         ))}
       </div>
+
+      {visible.length > 0 && <Pager {...paged.pager} />}
     </Card>
   );
 }

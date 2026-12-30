@@ -10,12 +10,13 @@ import { BookOpenCheck, CalendarDays, Eye, EyeOff, Loader2, Pencil, Plus, Search
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 import { AdminLayout } from "@/components/admin/AdminLayout";
-import { ConfirmDialog, EmptyState, ErrorNotice, errorMessage, inputClass } from "@/components/admin/AdminKit";
+import { ConfirmDialog, EmptyState, ErrorNotice, errorMessage, inputClass, Pager } from "@/components/admin/AdminKit";
 import { Button, Card, Pill } from "@/components/shared";
 import { useAdminDomains, useAdminFormations, CATALOG_KEYS } from "@/hooks/useCatalogAdmin";
 import { adminBootcampService } from "@/services/Adminbootcampservice";
 import { useToast } from "@/hooks/use-toast";
 import type { Formation } from "@/types/formation.type";
+import { usePagination } from "@/hooks/usePagination";
 
 const LEVEL_LABELS: Record<string, string> = { DEBUTANT: "Débutant", INTERMEDIAIRE: "Intermédiaire", AVANCE: "Avancé" };
 const FORMAT_LABELS: Record<string, string> = { PRESENTIEL: "Présentiel", EN_LIGNE: "En ligne", HYBRIDE: "Hybride" };
@@ -58,6 +59,8 @@ export default function AdminBootcamps() {  const { can } = useAuth();
       .filter((f) => (!q || f.title.toLowerCase().includes(q)) && (!domainFilter || f.domainId === domainFilter));
   }, [formations, query, domainFilter]);
 
+  const paged = usePagination(shown, { resetKey: `${query}|${domainFilter}` });
+
   return (
     <AdminLayout
       title="Formations"
@@ -95,7 +98,7 @@ export default function AdminBootcamps() {  const { can } = useAuth();
           <p className="py-8 text-center text-sm text-ink-secondary">Aucune formation ne correspond à votre recherche.</p>
         )}
 
-        {shown.map((f) => (
+        {paged.items.map((f) => (
           <Card key={f.id} radius="stat" className="flex flex-wrap items-start gap-4 border border-[#E7E0D4] p-5">
             <div className="flex min-w-0 flex-1 flex-col gap-2">
               <div className="flex flex-wrap items-center gap-2">
@@ -131,6 +134,7 @@ export default function AdminBootcamps() {  const { can } = useAuth();
             </div>
           </Card>
         ))}
+        {shown.length > 0 && <Pager {...paged.pager} />}
       </div>
 
       <ConfirmDialog

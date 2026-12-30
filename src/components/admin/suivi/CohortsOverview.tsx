@@ -11,6 +11,8 @@ import { SEGMENT_COLORS, segmentShares, segmentSummary } from "@/lib/trackingRep
 import type { CohortSummary, FollowUp } from "@/types/tracking.type";
 import { formatDate } from "./format";
 import { Avatar, EmptyNote, ProgressBar, SegmentPill } from "./shared";
+import { Pager } from "@/components/admin/AdminKit";
+import { usePagination } from "@/hooks/usePagination";
 
 function cohortTitle(c: { formationTitle: string; sessionName: string | null }): string {
   return c.sessionName ? `${c.formationTitle} · ${c.sessionName}` : c.formationTitle;
@@ -88,6 +90,8 @@ export function FollowUpRow({ f }: { f: FollowUp }) {
 export function CohortsOverview({ includeEnded, onIncludeEndedChange }: { includeEnded: boolean; onIncludeEndedChange: (v: boolean) => void }) {
   const { data, isLoading, isError } = useTrackingOverview(includeEnded);
 
+  const paged = usePagination(data?.cohorts ?? [], { resetKey: String(includeEnded) });
+
   if (isLoading) return <Loader2 className="mx-auto h-6 w-6 animate-spin text-ink-secondary" />;
   if (isError || !data) {
     return (
@@ -134,8 +138,11 @@ export function CohortsOverview({ includeEnded, onIncludeEndedChange }: { includ
           <EmptyNote>Aucune cohorte en cours avec des apprenants inscrits.</EmptyNote>
         </Card>
       ) : (
-        <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
-          {data.cohorts.map((c) => <CohortCard key={c.sessionId} cohort={c} />)}
+        <div className="flex flex-col gap-4">
+          <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+            {paged.items.map((c) => <CohortCard key={c.sessionId} cohort={c} />)}
+          </div>
+          <Pager {...paged.pager} />
         </div>
       )}
 

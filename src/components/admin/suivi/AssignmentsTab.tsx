@@ -7,7 +7,7 @@
 import { useState } from "react";
 import { Download, Loader2 } from "lucide-react";
 
-import { ErrorNotice, Field, inputClass } from "@/components/admin/AdminKit";
+import { ErrorNotice, Field, inputClass, Pager } from "@/components/admin/AdminKit";
 import { Button, Card, Pill } from "@/components/shared";
 import {
   Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle,
@@ -23,6 +23,7 @@ import type { AssignmentQueueItem, ReviewDecision } from "@/types/assignment.typ
 import { EmptyNote } from "./shared";
 import { Segmented, type SegmentedOption } from "./Segmented";
 import { formatDateTime } from "./format";
+import { usePagination } from "@/hooks/usePagination";
 
 const PILL: Record<AssignmentQueueItem["status"], "warning" | "success" | "info"> = {
   SUBMITTED: "warning",
@@ -152,6 +153,7 @@ export function AssignmentsTab({ sessionId, canReview }: { sessionId: string; ca
   const [open, setOpen] = useState<AssignmentQueueItem | null>(null);
 
   const shown = filterQueue(items, filter);
+  const paged = usePagination(shown, { resetKey: filter });
   const waiting = toReviewCount(items);
 
   return (
@@ -180,7 +182,7 @@ export function AssignmentsTab({ sessionId, canReview }: { sessionId: string; ca
 
       {shown.length > 0 && (
         <Card radius="stat" className="divide-y divide-[#E7E0D4] overflow-hidden border border-[#E7E0D4] p-0">
-          {shown.map((i) => (
+          {paged.items.map((i) => (
             <button
               key={i.submissionId}
               type="button"
@@ -203,6 +205,7 @@ export function AssignmentsTab({ sessionId, canReview }: { sessionId: string; ca
           ))}
         </Card>
       )}
+      {shown.length > 0 && <Pager {...paged.pager} />}
 
       {open && <ReviewDialog sessionId={sessionId} item={open} canReview={canReview} onClose={() => setOpen(null)} />}
     </div>

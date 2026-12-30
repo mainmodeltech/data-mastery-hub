@@ -11,7 +11,7 @@ import { fr } from "date-fns/locale";
 import { ChevronDown, ChevronRight, ExternalLink, Loader2, Search } from "lucide-react";
 
 import { AdminLayout } from "@/components/admin/AdminLayout";
-import { EmptyState, ErrorNotice, errorMessage, inputClass, ReasonDialog } from "@/components/admin/AdminKit";
+import { EmptyState, ErrorNotice, errorMessage, inputClass, ReasonDialog, Pager } from "@/components/admin/AdminKit";
 import { Button, Card, Pill, ProgressBar } from "@/components/shared";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import {
@@ -24,6 +24,7 @@ import { cn } from "@/lib/utils";
 import {
   formatAmount, PAYMENT_METHOD_LABELS, PAYMENT_STATUS_LABELS, type AdminPayment, type PaymentStatus,
 } from "@/types/payment.type";
+import { usePagination } from "@/hooks/usePagination";
 
 const STATUS_VARIANT: Record<PaymentStatus, "success" | "warning" | "info" | "neutral" | "error"> = {
   CONFIRMED: "success",
@@ -190,6 +191,8 @@ export default function AdminPaiements() {
     });
   }, [payments, filter, formation, query]);
 
+  const paged = usePagination(visible, { resetKey: `${filter}|${formation}|${query}` });
+
   const run = async (action: () => Promise<unknown>, success: string | ((result: unknown) => string)) => {
     try {
       const result = await action();
@@ -268,7 +271,7 @@ export default function AdminPaiements() {
                       </tr>
                     </thead>
                     <tbody>
-                      {visible.map((p) => {
+                      {paged.items.map((p) => {
                         const overdue = isOverdue(p);
                         return (
                           <tr key={p.id} className="border-b border-[#E7E0D4] align-top last:border-b-0">
@@ -358,6 +361,7 @@ export default function AdminPaiements() {
                   </table>
                 </div>
               )}
+              {visible.length > 0 && <Pager {...paged.pager} />}
             </Card>
           </>
         )}

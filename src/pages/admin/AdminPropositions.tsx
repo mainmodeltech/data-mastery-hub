@@ -10,7 +10,7 @@ import { fr } from "date-fns/locale";
 import { Loader2 } from "lucide-react";
 
 import { AdminLayout } from "@/components/admin/AdminLayout";
-import { EmptyState, ErrorNotice, ReasonDialog, errorMessage, inputClass } from "@/components/admin/AdminKit";
+import { EmptyState, ErrorNotice, ReasonDialog, errorMessage, inputClass, Pager } from "@/components/admin/AdminKit";
 import { PROPOSAL_VARIANT } from "@/components/admin/ProposalBar";
 import { Button, Card, Pill } from "@/components/shared";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -18,6 +18,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useProposalDetail, useProposals, useReviewProposal } from "@/hooks/useProposals";
 import { diffProposal, hasNewLessons, summarizeDiff, type DiffEntry, type DiffKind, type DiffScope } from "@/lib/proposalDiff";
 import { PROPOSAL_STATUS_LABELS, type ProposalDetail, type ProposalStatus } from "@/types/proposal.type";
+import { usePagination } from "@/hooks/usePagination";
 
 const stamp = (iso: string | null) => (iso ? format(new Date(iso), "d MMM yyyy 'à' HH:mm", { locale: fr }) : "—");
 
@@ -204,6 +205,7 @@ export default function AdminPropositions() {
   const selected = params.get("id") ?? undefined;
   const [status, setStatus] = useState<ProposalStatus | "">("SUBMITTED");
   const list = useProposals(status || undefined);
+  const paged = usePagination(list.data ?? [], { resetKey: status });
   const detail = useProposalDetail(selected);
 
   const select = (id?: string) => setParams(id ? { id } : {}, { replace: true });
@@ -223,7 +225,7 @@ export default function AdminPropositions() {
           {list.data && list.data.length === 0 && <EmptyState title="Aucune proposition" text="Rien à afficher pour ce filtre." />}
           {list.data && list.data.length > 0 && (
             <ul className="flex flex-col gap-2">
-              {list.data.map((p) => (
+              {paged.items.map((p) => (
                 <li key={p.id}>
                   <button
                     type="button"
@@ -242,6 +244,7 @@ export default function AdminPropositions() {
               ))}
             </ul>
           )}
+          {(list.data?.length ?? 0) > 0 && <Pager {...paged.pager} />}
         </div>
 
         <div className="min-w-0">

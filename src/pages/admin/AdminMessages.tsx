@@ -9,14 +9,15 @@ import { fr } from "date-fns/locale";
 import { Loader2, Mail, Phone, Search, Trash2 } from "lucide-react";
 
 import { AdminLayout } from "@/components/admin/AdminLayout";
-import { ConfirmDialog, EmptyState, ErrorNotice, inputClass } from "@/components/admin/AdminKit";
+import { ConfirmDialog, EmptyState, ErrorNotice, inputClass, Pager } from "@/components/admin/AdminKit";
 import { Button, Card, Pill } from "@/components/shared";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { useAuth } from "@/hooks/useAuth";
-import { useContactMessages, useDeleteContactMessage, useUpdateContactStatus } from "@/hooks/useContacts";
+import { useAllContactMessages, useDeleteContactMessage, useUpdateContactStatus } from "@/hooks/useContacts";
 import { cn } from "@/lib/utils";
 import { EXAM_HORIZONS, PARTNER_DOMAINS, PEOPLE_COUNTS, SIMULATOR_PLANS, TRAINING_NEEDS } from "@/services/api/siteFormsService";
 import type { ContactMessage, ContactMessageStatus, ContactMessageType } from "@/types";
+import { usePagination } from "@/hooks/usePagination";
 
 const STATUS: Record<ContactMessageStatus, { label: string; pill: "error" | "neutral" | "success" | "info" }> = {
   unread: { label: "Non lu", pill: "error" },
@@ -78,7 +79,7 @@ export default function AdminMessages() {
   const [openId, setOpenId] = useState<string | null>(null);
   const [toDelete, setToDelete] = useState<ContactMessage | null>(null);
 
-  const { data, isLoading, isError } = useContactMessages(0, 200);
+  const { data, isLoading, isError } = useAllContactMessages();
   const updateStatus = useUpdateContactStatus();
   const deleteMsg = useDeleteContactMessage();
 
@@ -98,6 +99,8 @@ export default function AdminMessages() {
       && (filterType === "all" || (filterType === "SIMULATOR" ? (m.type ?? "").startsWith("SIMULATOR_") : (m.type ?? "CONTACT") === filterType))
       && (!q || `${m.firstName} ${m.lastName} ${m.email} ${m.subject ?? ""} ${m.company ?? ""} ${m.message}`.toLowerCase().includes(q)));
   }, [messages, filterStatus, filterType, search]);
+
+  const paged = usePagination(filtered, { resetKey: `${filterStatus}|${filterType}|${search}` });
 
   const open = (m: ContactMessage) => {
     setOpenId(m.id);
@@ -134,7 +137,7 @@ export default function AdminMessages() {
         {filtered.length > 0 && (
           <Card radius="stat" className="overflow-hidden border border-[#E7E0D4] p-0">
             <ul>
-              {filtered.map((m) => (
+              {paged.items.map((m) => (
                 <li key={m.id} className="border-b border-[#E7E0D4] last:border-b-0">
                   <button type="button" onClick={() => open(m)} className="flex w-full items-start gap-4 px-4 py-3.5 text-left hover:bg-app-bg">
                     <span className={cn("mt-1.5 h-2.5 w-2.5 shrink-0 rounded-pill", m.status === "unread" ? "bg-cta" : "bg-transparent")} aria-hidden="true" />
@@ -155,9 +158,7 @@ export default function AdminMessages() {
             </ul>
           </Card>
         )}
-        {data && data.pagination.totalElements > messages.length && (
-          <p className="text-xs text-ink-secondary">{messages.length} messages les plus récents affichés sur {data.pagination.totalElements}.</p>
-        )}
+        {filtered.length > 0 && <Pager {...paged.pager} />}
       </div>
 
       <Sheet open={!!selected} onOpenChange={(o) => !o && setOpenId(null)}>

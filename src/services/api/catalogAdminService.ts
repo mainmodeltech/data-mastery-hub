@@ -4,18 +4,18 @@
  */
 import { httpClient } from "@/services/httpClient";
 import type { AdminDomain, AdminPartner, DomainPayload, PartnerPayload } from "@/types/catalogAdmin.type";
+import { fetchAllPages } from "@/lib/pagination";
 
 interface ApiResponse<T> {
   success: boolean;
   message: string;
   data: T;
+  pagination?: { totalPages: number };
 }
 
-const PAGE = { page: 0, size: 100 };
-
 export const domainAdminService = {
-  list: async (): Promise<AdminDomain[]> =>
-    (await httpClient.get<ApiResponse<AdminDomain[]>>("/admin/domains", { params: PAGE })).data ?? [],
+  list: (): Promise<AdminDomain[]> =>
+    fetchAllPages((page, size) => httpClient.get<ApiResponse<AdminDomain[]>>("/admin/domains", { params: { page, size } })),
   create: async (payload: DomainPayload): Promise<AdminDomain> =>
     (await httpClient.post<ApiResponse<AdminDomain>>("/admin/domains", payload)).data,
   update: async (id: string, payload: Partial<DomainPayload>): Promise<AdminDomain> =>
@@ -24,8 +24,8 @@ export const domainAdminService = {
 };
 
 export const partnerAdminService = {
-  list: async (): Promise<AdminPartner[]> =>
-    (await httpClient.get<ApiResponse<AdminPartner[]>>("/admin/partners", { params: PAGE })).data ?? [],
+  list: (): Promise<AdminPartner[]> =>
+    fetchAllPages((page, size) => httpClient.get<ApiResponse<AdminPartner[]>>("/admin/partners", { params: { page, size } })),
   create: async (payload: PartnerPayload): Promise<AdminPartner> =>
     (await httpClient.post<ApiResponse<AdminPartner>>("/admin/partners", payload)).data,
   update: async (id: string, payload: Partial<PartnerPayload>): Promise<AdminPartner> =>

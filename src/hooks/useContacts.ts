@@ -4,6 +4,7 @@
 
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { contactService } from '@/services/api';
+import { fetchAllPages } from '@/lib/pagination';
 import type { CreateContactMessageDTO, ContactMessageStatus } from '@/types';
 import { QUERY_CONFIG } from '@/config/constants';
 import { useToast } from '@/hooks/use-toast';
@@ -33,6 +34,18 @@ export function useContactMessages(page = 0, size = 50) {
   return useQuery({
     queryKey: CONTACT_KEYS.list(page, size),
     queryFn: () => contactService.getAll(page, size),
+    staleTime: QUERY_CONFIG.staleTime,
+  });
+}
+
+/** Tous les messages (toutes les pages du serveur) : recherche, filtres et pagination se font à l'écran. */
+export function useAllContactMessages() {
+  return useQuery({
+    queryKey: [...CONTACT_KEYS.all, 'every'],
+    queryFn: async () => ({
+      items: await fetchAllPages((page, size) =>
+        contactService.getAll(page, size).then((r) => ({ data: r.items, pagination: r.pagination }))),
+    }),
     staleTime: QUERY_CONFIG.staleTime,
   });
 }

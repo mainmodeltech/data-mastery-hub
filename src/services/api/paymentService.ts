@@ -2,6 +2,7 @@
  * paymentService.ts — parcours candidature → paiement (admin) et lien de paiement (public).
  * Toutes les réponses sont enveloppées dans ApiResponse<T> : on renvoie `data`.
  */
+import { fetchAllPages } from "@/lib/pagination";
 import { httpClient } from "@/services/httpClient";
 import type { Registration } from "@/types";
 import type {
@@ -98,8 +99,8 @@ export const paymentAdminService = {
   remind: async (paymentId: string): Promise<AdminPayment> =>
     (await httpClient.post<ApiResponse<AdminPayment>>(`/admin/payments/${paymentId}/remind`)).data,
 
-  listEnrollments: async (): Promise<AdminEnrollment[]> =>
-    (await httpClient.get<ApiResponse<AdminEnrollment[]>>("/admin/enrollments", { params: { size: 200 } })).data ?? [],
+  listEnrollments: (): Promise<AdminEnrollment[]> =>
+    fetchAllPages((page, size) => httpClient.get<ApiResponse<AdminEnrollment[]>>("/admin/enrollments", { params: { page, size } })),
 };
 
 export const paymentLinkService = {

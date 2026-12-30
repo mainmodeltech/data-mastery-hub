@@ -6,25 +6,22 @@
  */
 import { useAuth } from "@/hooks/useAuth";
 import { useMemo, useState } from "react";
-import { format } from "date-fns";
-import { fr } from "date-fns/locale";
-import { Loader2, MailPlus, Plus, Search } from "lucide-react";
+import { ChevronRight, Loader2, Plus, Search } from "lucide-react";
 
 import { AdminLayout } from "@/components/admin/AdminLayout";
-import { EmptyState, ErrorNotice, errorMessage, Field, inputClass } from "@/components/admin/AdminKit";
+import { day, ENROLLMENT_LABELS, ENROLLMENT_PILL, LearnerDrawer } from "@/components/admin/LearnerDrawer";
+import { EmptyState, ErrorNotice, errorMessage, Field, inputClass, Pager } from "@/components/admin/AdminKit";
 import { Button, Card, Pill } from "@/components/shared";
 import {
   Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle,
 } from "@/components/ui/dialog";
 import { useAdminLearners, useCreateLearner, useResendInvitation, useSetLearnerActive } from "@/hooks/useAccountsAdmin";
 import { useEnrollments } from "@/hooks/usePayments";
+import { usePagination } from "@/hooks/usePagination";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 import type { AdminLearner, LearnerPayload } from "@/types/accounts.type";
-
-const day = (iso: string | null) => (iso ? format(new Date(iso), "d MMM yyyy", { locale: fr }) : "—");
-const ENROLLMENT_LABELS = { ACTIVE: "Actif", SUSPENDED: "Suspendu", COMPLETED: "Terminé", CANCELLED: "Annulé" } as const;
-const ENROLLMENT_PILL = { ACTIVE: "success", SUSPENDED: "warning", COMPLETED: "info", CANCELLED: "neutral" } as const;
+import type { AdminEnrollment } from "@/types/payment.type";
 
 function InviteDialog({ onClose }: { onClose: () => void }) {
   const { toast } = useToast();
@@ -78,23 +75,253 @@ function InviteDialog({ onClose }: { onClose: () => void }) {
   );
 }
 
-function LearnersTab() {  const { can } = useAuth();
-  const canManage = can("LEARNERS_MANAGE");
+const fullName = (l: AdminLearner) => `${l.firstName} ${l.lastName ?? ""}`.trim();
+const initials = (l: AdminLearner) => `${l.firstName[0] ?? ""}${l.lastName?.[0] ?? ""}`.toUpperCase();
 
-  const { toast } = useToast();
+const STATUS_FILTERS = [
+  { key: "ALL", label: "Tous", match: () => true },
+  { key: "INVITED", label: "Invitation en attente", match: (l: AdminLearner) => !l.passwordSet },
+  { key: "NEVER", label: "Jamais connectés", match: (l: AdminLearner) => l.passwordSet && !l.lastLoginAt },
+  { key: "DISABLED", label: "Désactivés", match: (l: AdminLearner) => !l.active },
+] as const;
+
+const SORTS = {
+  RECENT: { label: "Plus récents", compare: (a: AdminLearner, b: AdminLearner) => b.createdAt.localeCompare(a.createdAt) },
+  NAME: { label: "Nom", compare: (a: AdminLearner, b: AdminLearner) => fullName(a).localeCompare(fullName(b), "fr") },
+  LOGIN: { label: "Dernière connexion", compare: (a: AdminLearner, b: AdminLearner) => (b.lastLoginAt ?? "").localeCompare(a.lastLoginAt ?? "") },
+} as const;
+
+const HEAD = "px-4 py-3 text-left text-xs font-bold uppercase tracking-[0.6px] text-ink-secondary";
+
+/** « Formation — session » : sert à filtrer les comptes et les accès par session. */
+function sessionOptions(enrollments: AdminEnrollment[]) {
+  const labels = new Map<string, string>();
+  enrollments.forEach((e) => labels.set(e.sessionId, `${e.bootcampTitle ?? "Formation"} — ${e.sessionName ?? "session"}`));
+  return [...labels].sort((a, b) => a[1].localeCompare(b[1], "fr"));
+}
+
+function SessionSelect({ value, options, onChange }: { value: string; options: [string, string][]; onChange: (v: string) => void }) {
+  if (options.length === 0) return null;
+  return (
+    <select aria-label="Session" value={value} onChange={(e) => onChange(e.target.value)} className={cn(inputClass, "w-auto max-w-full sm:max-w-[320px]")}>
+      <option value="">Toutes les sessions</option>
+      {options.map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+    </select>
+  );
+}
+
+function SearchBox({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  return (
+    <div className="relative min-w-[220px] flex-1">
+      <Search className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-secondary" />
+      <input type="search" aria-label="Rechercher un apprenant" className={`${inputClass} pl-10`} placeholder="Nom, e-mail, téléphone…" value={value} onChange={(e) => onChange(e.target.value)} />
+    </div>
+  );
+}
+
+function LearnersTab({ enrollments, byLearner, onOpen }: {
+  enrollments: AdminEnrollment[];
+  byLearner: Map<string, AdminEnrollment[]>;
+  onOpen: (id: string) => void;
+}) {
+  const { can } = useAuth();
+  const canManage = can("LEARNERS_MANAGE");
   const { data: learners = [], isLoading, isError } = useAdminLearners();
-  const setActive = useSetLearnerActive();
-  const resend = useResendInvitation();
   const [query, setQuery] = useState("");
+  const [status, setStatus] = useState<(typeof STATUS_FILTERS)[number]["key"]>("ALL");
+  const [session, setSession] = useState("");
+  const [sort, setSort] = useState<keyof typeof SORTS>("RECENT");
   const [inviting, setInviting] = useState(false);
 
+  const sessions = useMemo(() => sessionOptions(enrollments), [enrollments]);
+
+  const found = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return learners.filter((l) =>
+      (!q || `${fullName(l)} ${l.email} ${l.phone ?? ""}`.toLowerCase().includes(q))
+      && (!session || (byLearner.get(l.id) ?? []).some((e) => e.sessionId === session)));
+  }, [learners, query, session, byLearner]);
+
+  const shown = useMemo(() => {
+    const filter = STATUS_FILTERS.find((f) => f.key === status) ?? STATUS_FILTERS[0];
+    return found.filter(filter.match).sort(SORTS[sort].compare);
+  }, [found, status, sort]);
+
+  const paged = usePagination(shown, { resetKey: `${query}|${status}|${session}|${sort}` });
+
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-wrap items-center gap-3">
+        <SearchBox value={query} onChange={setQuery} />
+        <SessionSelect value={session} options={sessions} onChange={setSession} />
+        <select aria-label="Trier par" value={sort} onChange={(e) => setSort(e.target.value as keyof typeof SORTS)} className={cn(inputClass, "w-auto")}>
+          {Object.entries(SORTS).map(([key, s]) => <option key={key} value={key}>{s.label}</option>)}
+        </select>
+        {canManage && <Button type="button" shape="rounded" size="sm" onClick={() => setInviting(true)}><Plus />Inviter un apprenant</Button>}
+      </div>
+
+      <div role="group" aria-label="Filtrer les comptes" className="flex flex-wrap gap-2">
+        {STATUS_FILTERS.map((f) => (
+          <Button key={f.key} type="button" size="sm" shape="pill" variant={status === f.key ? "navy" : "outline"} aria-pressed={status === f.key} onClick={() => setStatus(f.key)}>
+            {f.label}
+            <span className="ml-1.5 rounded-pill bg-surface-sand px-1.5 text-[0.6875rem] font-bold text-ink-secondary">{found.filter(f.match).length}</span>
+          </Button>
+        ))}
+      </div>
+
+      {isLoading && <Loader2 className="mx-auto h-6 w-6 animate-spin text-ink-secondary" />}
+      {isError && <ErrorNotice>Impossible de charger les apprenants.</ErrorNotice>}
+      {!isLoading && !isError && learners.length === 0 && (
+        <EmptyState title="Aucun apprenant" text="Les comptes sont créés à la confirmation du premier paiement, ou par invitation." />
+      )}
+      {learners.length > 0 && shown.length === 0 && <EmptyState title="Aucun apprenant ne correspond" text="Modifiez la recherche ou les filtres." />}
+
+      {shown.length > 0 && (
+        <>
+          <Card radius="stat" className="overflow-x-auto border border-[#E7E0D4]">
+            <table className="w-full text-sm">
+              <thead className="border-b border-[#E7E0D4] bg-app-bg">
+                <tr>
+                  <th scope="col" className={HEAD}>Apprenant</th>
+                  <th scope="col" className={cn(HEAD, "hidden lg:table-cell")}>Formation</th>
+                  <th scope="col" className={cn(HEAD, "hidden sm:table-cell")}>Statut</th>
+                  <th scope="col" className={cn(HEAD, "hidden md:table-cell")}>Dernière connexion</th>
+                  <th scope="col" className="w-10"><span className="sr-only">Fiche</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                {paged.items.map((l) => {
+                  const access = byLearner.get(l.id) ?? [];
+                  return (
+                    <tr key={l.id} onClick={() => onOpen(l.id)} className="cursor-pointer border-b border-[#E7E0D4] last:border-b-0 hover:bg-app-bg">
+                      <td className="max-w-0 px-4 py-2.5">
+                        <div className="flex items-center gap-3">
+                          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-pill bg-navy text-xs font-bold text-white" aria-hidden="true">{initials(l)}</span>
+                          <span className="flex min-w-0 flex-col">
+                            <button type="button" onClick={(e) => { e.stopPropagation(); onOpen(l.id); }} className="truncate text-left font-semibold text-ink hover:underline">{fullName(l)}</button>
+                            <span className="truncate text-xs text-ink-secondary">{l.email}</span>
+                          </span>
+                        </div>
+                      </td>
+                      <td className="hidden max-w-[240px] px-4 py-2.5 lg:table-cell">
+                        {access.length === 0 ? <span className="text-ink-secondary">—</span> : (
+                          <div className="flex items-center gap-1.5">
+                            <span className="truncate text-ink" title={access.map((e) => e.bootcampTitle).join(", ")}>{access[0].bootcampTitle ?? "Formation"}</span>
+                            {access.length > 1 && <span className="shrink-0 text-xs font-semibold text-ink-secondary">+{access.length - 1}</span>}
+                          </div>
+                        )}
+                      </td>
+                      <td className="hidden whitespace-nowrap px-4 py-2.5 sm:table-cell">
+                        {!l.active ? <Pill variant="neutral">Désactivé</Pill> : !l.passwordSet ? <Pill variant="warning">Invité</Pill> : <Pill variant="success">Actif</Pill>}
+                      </td>
+                      <td className="hidden whitespace-nowrap px-4 py-2.5 text-ink-secondary md:table-cell">{l.lastLoginAt ? day(l.lastLoginAt) : "Jamais"}</td>
+                      <td className="pr-3 text-ink-secondary"><ChevronRight className="h-4 w-4" aria-hidden="true" /></td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </Card>
+          <Pager {...paged.pager} />
+        </>
+      )}
+      {inviting && <InviteDialog onClose={() => setInviting(false)} />}
+    </div>
+  );
+}
+
+function EnrollmentsTab({ onOpen }: { onOpen: (id: string) => void }) {
+  const { data: enrollments = [], isLoading, isError } = useEnrollments();
+  const [query, setQuery] = useState("");
+  const [session, setSession] = useState("");
+  const [status, setStatus] = useState("");
+
+  const sessions = useMemo(() => sessionOptions(enrollments), [enrollments]);
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return learners.filter((l) => !q || `${l.firstName} ${l.lastName ?? ""} ${l.email}`.toLowerCase().includes(q));
-  }, [learners, query]);
+    return enrollments
+      .filter((e) => (!q || `${e.learnerName} ${e.learnerEmail}`.toLowerCase().includes(q))
+        && (!session || e.sessionId === session) && (!status || e.status === status))
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  }, [enrollments, query, session, status]);
+
+  const paged = usePagination(shown, { resetKey: `${query}|${session}|${status}` });
+
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-wrap items-center gap-3">
+        <SearchBox value={query} onChange={setQuery} />
+        <SessionSelect value={session} options={sessions} onChange={setSession} />
+        <select aria-label="Statut de l'accès" value={status} onChange={(e) => setStatus(e.target.value)} className={cn(inputClass, "w-auto")}>
+          <option value="">Tous les statuts</option>
+          {Object.entries(ENROLLMENT_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+        </select>
+      </div>
+
+      {isLoading && <Loader2 className="mx-auto h-6 w-6 animate-spin text-ink-secondary" />}
+      {isError && <ErrorNotice>Impossible de charger les accès.</ErrorNotice>}
+      {!isLoading && !isError && enrollments.length === 0 && (
+        <EmptyState title="Aucun accès ouvert" text="Un accès est créé quand le premier paiement d'une inscription est confirmé." />
+      )}
+      {enrollments.length > 0 && shown.length === 0 && <EmptyState title="Aucun accès ne correspond" text="Modifiez la recherche ou les filtres." />}
+
+      {shown.length > 0 && (
+        <>
+          <Card radius="stat" className="overflow-x-auto border border-[#E7E0D4]">
+            <table className="w-full text-sm">
+              <thead className="border-b border-[#E7E0D4] bg-app-bg">
+                <tr>
+                  <th scope="col" className={HEAD}>Apprenant</th>
+                  <th scope="col" className={cn(HEAD, "hidden sm:table-cell")}>Formation / session</th>
+                  <th scope="col" className={cn(HEAD, "hidden lg:table-cell")}>Accès</th>
+                  <th scope="col" className={HEAD}>Statut</th>
+                </tr>
+              </thead>
+              <tbody>
+                {paged.items.map((e) => (
+                  <tr key={e.id} onClick={() => onOpen(e.learnerId)} className="cursor-pointer border-b border-[#E7E0D4] last:border-b-0 hover:bg-app-bg">
+                    <td className="max-w-0 px-4 py-2.5">
+                      <div className="flex min-w-0 flex-col">
+                        <button type="button" onClick={(ev) => { ev.stopPropagation(); onOpen(e.learnerId); }} className="truncate text-left font-semibold text-ink hover:underline">{e.learnerName}</button>
+                        <span className="truncate text-xs text-ink-secondary">{e.learnerEmail}</span>
+                      </div>
+                    </td>
+                    <td className="hidden max-w-[260px] px-4 py-2.5 sm:table-cell">
+                      <div className="truncate text-ink">{e.bootcampTitle ?? "Formation"}</div>
+                      <div className="truncate text-xs text-ink-secondary">{e.sessionName ?? "—"}</div>
+                    </td>
+                    <td className="hidden whitespace-nowrap px-4 py-2.5 text-ink-secondary lg:table-cell">{day(e.accessStartsAt)} → {day(e.accessEndsAt)}</td>
+                    <td className="px-4 py-2.5"><Pill variant={ENROLLMENT_PILL[e.status]}>{ENROLLMENT_LABELS[e.status]}</Pill></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </Card>
+          <Pager {...paged.pager} />
+        </>
+      )}
+    </div>
+  );
+}
+
+export default function AdminApprenants() {
+  const [tab, setTab] = useState<"learners" | "access">("learners");
+  const [openId, setOpenId] = useState<string | null>(null);
+  const { can } = useAuth();
+  const { toast } = useToast();
+  const { data: learners = [] } = useAdminLearners();
+  const { data: enrollments = [] } = useEnrollments();
+  const setActive = useSetLearnerActive();
+  const resend = useResendInvitation();
+
+  const byLearner = useMemo(() => {
+    const map = new Map<string, AdminEnrollment[]>();
+    enrollments.forEach((e) => map.set(e.learnerId, [...(map.get(e.learnerId) ?? []), e]));
+    return map;
+  }, [enrollments]);
 
   const toggle = async (l: AdminLearner) => {
-    if (l.active && !window.confirm(`Désactiver ${l.firstName} ${l.lastName ?? ""} ? Ses connexions en cours seront refusées.`)) return;
+    if (l.active && !window.confirm(`Désactiver ${fullName(l)} ? Ses connexions en cours seront refusées.`)) return;
     try {
       await setActive.mutateAsync({ id: l.id, active: !l.active });
       toast({ title: l.active ? "Compte désactivé" : "Compte réactivé" });
@@ -113,83 +340,6 @@ function LearnersTab() {  const { can } = useAuth();
   };
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center gap-3">
-        <div className="relative min-w-[220px] flex-1">
-          <Search className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-secondary" />
-          <input aria-label="Rechercher un apprenant" className={`${inputClass} pl-10`} placeholder="Nom ou e-mail…" value={query} onChange={(e) => setQuery(e.target.value)} />
-        </div>
-        {canManage && <Button type="button" shape="rounded" size="sm" onClick={() => setInviting(true)}><Plus />Inviter un apprenant</Button>}
-      </div>
-
-      {isLoading && <Loader2 className="mx-auto h-6 w-6 animate-spin text-ink-secondary" />}
-      {isError && <ErrorNotice>Impossible de charger les apprenants.</ErrorNotice>}
-      {!isLoading && !isError && learners.length === 0 && (
-        <EmptyState title="Aucun apprenant" text="Les comptes sont créés à la confirmation du premier paiement, ou par invitation." />
-      )}
-
-      {shown.map((l) => (
-        <Card key={l.id} radius="stat" className="flex flex-wrap items-center gap-4 border border-[#E7E0D4] p-5">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-pill bg-navy text-sm font-bold text-white">
-            {`${l.firstName[0] ?? ""}${l.lastName?.[0] ?? ""}`.toUpperCase()}
-          </span>
-          <div className="flex min-w-0 flex-1 flex-col gap-1">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="font-bold text-ink">{l.firstName} {l.lastName}</span>
-              <Pill variant={l.active ? "success" : "neutral"}>{l.active ? "Actif" : "Désactivé"}</Pill>
-              {!l.passwordSet && <Pill variant="warning">Invitation en attente</Pill>}
-            </div>
-            <span className="truncate text-sm text-ink-secondary">{l.email}{l.phone ? ` · ${l.phone}` : ""}{l.country ? ` · ${l.country}` : ""}</span>
-            <span className="text-xs text-ink-secondary">Inscrit le {day(l.createdAt)} · dernière connexion : {day(l.lastLoginAt)}</span>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            {canManage && !l.passwordSet && (
-              <Button type="button" variant="outline" shape="rounded" size="sm" disabled={resend.isPending} onClick={() => void reinvite(l)}>
-                <MailPlus />Renvoyer l'invitation
-              </Button>
-            )}
-            {canManage && (
-              <Button type="button" variant="outline" shape="rounded" size="sm" disabled={setActive.isPending} onClick={() => void toggle(l)}>
-                {l.active ? "Désactiver" : "Réactiver"}
-              </Button>
-            )}
-          </div>
-        </Card>
-      ))}
-      {inviting && <InviteDialog onClose={() => setInviting(false)} />}
-    </div>
-  );
-}
-
-function EnrollmentsTab() {
-  const { data: enrollments = [], isLoading, isError } = useEnrollments();
-  return (
-    <div className="flex flex-col gap-3">
-      {isLoading && <Loader2 className="mx-auto h-6 w-6 animate-spin text-ink-secondary" />}
-      {isError && <ErrorNotice>Impossible de charger les accès.</ErrorNotice>}
-      {!isLoading && !isError && enrollments.length === 0 && (
-        <EmptyState title="Aucun accès ouvert" text="Un accès est créé quand le premier paiement d'une inscription est confirmé." />
-      )}
-      {enrollments.map((e) => (
-        <Card key={e.id} radius="stat" className="flex flex-wrap items-center gap-4 border border-[#E7E0D4] p-5">
-          <div className="flex min-w-0 flex-1 flex-col gap-1">
-            <span className="font-bold text-ink">{e.learnerName}</span>
-            <span className="truncate text-sm text-ink-secondary">{e.learnerEmail}</span>
-          </div>
-          <div className="flex min-w-0 flex-1 flex-col gap-1 text-sm">
-            <span className="font-semibold text-navy">{e.bootcampTitle ?? "Formation"}</span>
-            <span className="text-ink-secondary">{e.sessionName ?? "—"} · accès du {day(e.accessStartsAt)} au {day(e.accessEndsAt)}</span>
-          </div>
-          <Pill variant={ENROLLMENT_PILL[e.status]}>{ENROLLMENT_LABELS[e.status]}</Pill>
-        </Card>
-      ))}
-    </div>
-  );
-}
-
-export default function AdminApprenants() {
-  const [tab, setTab] = useState<"learners" | "access">("learners");
-  return (
     <AdminLayout title="Apprenants" description="Comptes et accès aux sessions">
       <div className="flex flex-col gap-5">
         <div role="tablist" aria-label="Apprenants" className="flex w-fit gap-1 rounded-xl bg-[#ECE6DB] p-1">
@@ -206,8 +356,21 @@ export default function AdminApprenants() {
             </button>
           ))}
         </div>
-        {tab === "learners" ? <LearnersTab /> : <EnrollmentsTab />}
+        {tab === "learners"
+          ? <LearnersTab enrollments={enrollments} byLearner={byLearner} onOpen={setOpenId} />
+          : <EnrollmentsTab onOpen={setOpenId} />}
       </div>
+
+      <LearnerDrawer
+        learner={learners.find((l) => l.id === openId) ?? null}
+        enrollments={openId ? byLearner.get(openId) ?? [] : []}
+        canManage={can("LEARNERS_MANAGE")}
+        canFollow={can("SESSIONS_VIEW")}
+        busy={setActive.isPending || resend.isPending}
+        onClose={() => setOpenId(null)}
+        onReinvite={(l) => void reinvite(l)}
+        onToggle={(l) => void toggle(l)}
+      />
     </AdminLayout>
   );
 }
