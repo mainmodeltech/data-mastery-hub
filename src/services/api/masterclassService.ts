@@ -3,6 +3,7 @@
  * Public : GET /masterclass/upcoming (jamais de lien de connexion). Équipe : /admin/masterclasses (ApiResponse<T>).
  */
 import { httpClient } from "@/services/httpClient";
+import { fetchAllPages } from "@/lib/pagination";
 
 interface ApiResponse<T> {
   success: boolean;
@@ -89,9 +90,10 @@ export const masterclassService = {
     (await httpClient.put<ApiResponse<AdminMasterclass>>(`/admin/masterclasses/${id}`, payload)).data,
   remove: async (id: string): Promise<void> => { await httpClient.delete<ApiResponse<null>>(`/admin/masterclasses/${id}`); },
 
-  registrants: async (id: string, page = 0, size = 200): Promise<{ items: MasterclassRegistrant[]; total: number }> => {
-    const res = await httpClient.get<ApiResponse<MasterclassRegistrant[]>>(`/admin/masterclasses/${id}/registrations`, { params: { page, size } });
-    return { items: res.data ?? [], total: res.pagination?.totalElements ?? res.data?.length ?? 0 };
+  registrants: async (id: string): Promise<{ items: MasterclassRegistrant[]; total: number }> => {
+    const items = await fetchAllPages((page, size) =>
+      httpClient.get<ApiResponse<MasterclassRegistrant[]>>(`/admin/masterclasses/${id}/registrations`, { params: { page, size } }));
+    return { items, total: items.length };
   },
   setAttendance: async (id: string, registrationId: string, attendance: Attendance): Promise<MasterclassRegistrant> =>
     (await httpClient.patch<ApiResponse<MasterclassRegistrant>>(`/admin/masterclasses/${id}/registrations/${registrationId}/attendance`, { attendance })).data,

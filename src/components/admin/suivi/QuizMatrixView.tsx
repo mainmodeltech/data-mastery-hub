@@ -5,7 +5,7 @@
 import { useState } from "react";
 import { Check, Loader2, Minus, X } from "lucide-react";
 
-import { ErrorNotice } from "@/components/admin/AdminKit";
+import { ErrorNotice, Pager } from "@/components/admin/AdminKit";
 import { Card } from "@/components/shared";
 import { useQuizMatrix } from "@/hooks/useQuizResults";
 import { cellTone, MATRIX_LABELS, percentLabel } from "@/lib/quizResults";
@@ -13,6 +13,7 @@ import { cn } from "@/lib/utils";
 import type { MatrixCell, MatrixRow, QuizRef } from "@/types/quizResults.type";
 import { QuizAnswersDialog } from "./QuizAnswersDialog";
 import { EmptyNote } from "./shared";
+import { usePagination } from "@/hooks/usePagination";
 
 const TONE = {
   success: "bg-success-bg text-success",
@@ -48,6 +49,8 @@ export function QuizMatrixView({ sessionId }: { sessionId: string }) {
   const { data, isLoading, isError } = useQuizMatrix(sessionId);
   const [open, setOpen] = useState<{ learnerId: string; learnerName: string; quiz: QuizRef } | null>(null);
 
+  const paged = usePagination(data?.rows ?? [], { resetKey: sessionId });
+
   if (isLoading) return <Loader2 className="mx-auto my-6 h-5 w-5 animate-spin text-ink-secondary" aria-label="Chargement" />;
   if (isError || !data) return <ErrorNotice>Impossible de charger le tableau des résultats.</ErrorNotice>;
   if (data.quizzes.length === 0 || data.rows.length === 0) {
@@ -74,7 +77,7 @@ export function QuizMatrixView({ sessionId }: { sessionId: string }) {
             </tr>
           </thead>
           <tbody>
-            {data.rows.map((row) => (
+            {paged.items.map((row) => (
               <tr key={row.learnerId} className="border-t border-[#E7E0D4]">
                 <th scope="row" className="sticky left-0 z-10 bg-white px-3 py-2.5 font-semibold text-ink">{row.name}</th>
                 {data.quizzes.map((q) => {
@@ -90,6 +93,7 @@ export function QuizMatrixView({ sessionId }: { sessionId: string }) {
           </tbody>
         </table>
       </div>
+      <Pager {...paged.pager} />
       {open && (
         <QuizAnswersDialog
           sessionId={sessionId}

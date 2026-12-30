@@ -10,12 +10,14 @@ import { Download, Loader2, Search } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 
 import { AdminLayout } from "@/components/admin/AdminLayout";
-import { EmptyState, ErrorNotice, inputClass } from "@/components/admin/AdminKit";
+import { EmptyState, ErrorNotice, inputClass, Pager } from "@/components/admin/AdminKit";
 import { Button, Card, Pill } from "@/components/shared";
 import { httpClient } from "@/services/httpClient";
 import { QUERY_CONFIG } from "@/config/constants";
 import { cn } from "@/lib/utils";
 import { csvRow, downloadCsv } from "@/lib/csv";
+import { usePagination } from "@/hooks/usePagination";
+import { fetchAllPages } from "@/lib/pagination";
 
 type NewsletterStatus = "PENDING" | "CONFIRMED" | "UNSUBSCRIBED";
 
@@ -41,8 +43,8 @@ function useSubscribers() {
   return useQuery({
     queryKey: ["admin", "newsletter"],
     queryFn: async () => {
-      const res = await httpClient.get<{ data: Subscriber[] }>("/admin/newsletter-subscriptions", { params: { page: 0, size: 500 } });
-      return res.data ?? [];
+      return fetchAllPages((page, size) => httpClient.get<{ data: Subscriber[]; pagination?: { totalPages: number } }>(
+        "/admin/newsletter-subscriptions", { params: { page, size } }));
     },
     staleTime: QUERY_CONFIG.staleTime,
   });
@@ -71,6 +73,8 @@ export default function AdminNewsletter() {
     const q = query.trim().toLowerCase();
     return subscribers.filter((s) => (filter === "all" || s.status === filter) && (!q || s.email.toLowerCase().includes(q)));
   }, [subscribers, filter, query]);
+
+  const paged = usePagination(shown, { resetKey: `${filter}|${query}` });
 
   return (
     <AdminLayout
@@ -120,7 +124,7 @@ export default function AdminNewsletter() {
 
         {shown.length > 0 && (
           <Card radius="stat" className="divide-y divide-[#E7E0D4] overflow-hidden border border-[#E7E0D4]">
-            {shown.map((s) => (
+            {paged.items.map((s) => (
               <div key={s.id} className="flex flex-wrap items-center gap-3 px-5 py-3.5 text-sm">
                 <span className="min-w-0 flex-1 truncate font-semibold text-ink">{s.email}</span>
                 <span className="text-xs text-ink-secondary">{s.source ?? "—"} · inscrit le {day(s.createdAt)}</span>
@@ -129,6 +133,7 @@ export default function AdminNewsletter() {
             ))}
           </Card>
         )}
+        {shown.length > 0 && <Pager {...paged.pager} />}
       </div>
     </AdminLayout>
   );

@@ -9,7 +9,7 @@ import { fr } from "date-fns/locale";
 import { Loader2, Pencil, Plus, ShieldCheck, ShieldOff } from "lucide-react";
 
 import { AdminLayout } from "@/components/admin/AdminLayout";
-import { EmptyState, ErrorNotice, errorMessage, Field, inputClass, SwitchRow } from "@/components/admin/AdminKit";
+import { EmptyState, ErrorNotice, errorMessage, Field, inputClass, SwitchRow, Pager } from "@/components/admin/AdminKit";
 import { Button, Card, Pill } from "@/components/shared";
 import {
   Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle,
@@ -22,6 +22,7 @@ import { useToast } from "@/hooks/use-toast";
 import { ApiError } from "@/services/httpClient";
 import { PARTNER_PROFILE, plainRole, type AdminUserAccount, type StaffRole } from "@/types/accounts.type";
 import type { StaffProfile } from "@/types/profiles.type";
+import { usePagination } from "@/hooks/usePagination";
 
 const day = (iso: string | null) => (iso ? format(new Date(iso), "d MMM yyyy", { locale: fr }) : "jamais");
 
@@ -118,6 +119,10 @@ export default function AdminComptes() {
   const resetMfa = useResetMfa();
   const { toast } = useToast();
   const forbidden = error instanceof ApiError && error.status === 403;
+  const [query, setQuery] = useState("");
+  const q = query.trim().toLowerCase();
+  const shown = users.filter((u) => !q || `${u.fullName} ${u.email}`.toLowerCase().includes(q));
+  const paged = usePagination(shown, { resetKey: query });
 
   return (
     <AdminLayout
@@ -130,7 +135,11 @@ export default function AdminComptes() {
         {isLoading && <Loader2 className="mx-auto h-6 w-6 animate-spin text-ink-secondary" />}
         {error && !forbidden && <ErrorNotice>Impossible de charger les comptes.</ErrorNotice>}
         {!isLoading && !error && users.length === 0 && <EmptyState title="Aucun compte" />}
-        {users.map((u) => (
+        {users.length > 0 && (
+          <input type="search" aria-label="Rechercher un compte" placeholder="Nom ou e-mail…" className={inputClass} value={query} onChange={(e) => setQuery(e.target.value)} />
+        )}
+        {users.length > 0 && shown.length === 0 && <EmptyState title="Aucun compte ne correspond" />}
+        {paged.items.map((u) => (
           <Card key={u.id} radius="stat" className="flex flex-wrap items-center gap-4 border border-[#E7E0D4] p-5">
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-pill bg-success text-sm font-bold text-white">
               {u.fullName.split(" ").map((w) => w[0]).join("").slice(0, 2).toUpperCase()}
@@ -175,6 +184,7 @@ export default function AdminComptes() {
             )}
           </Card>
         ))}
+        {shown.length > 0 && <Pager {...paged.pager} />}
       </div>
       {creating && <UserDialog user={null} profiles={profiles} onClose={() => setCreating(false)} />}
       {editing && <UserDialog key={editing.id} user={editing} profiles={profiles} onClose={() => setEditing(null)} />}

@@ -11,7 +11,7 @@ import { fr } from "date-fns/locale";
 import { BookOpen, CalendarDays, ClipboardList, Loader2, MapPin, Pencil, Plus, Search, Star, Trash2, UserPlus, Users } from "lucide-react";
 
 import { AdminLayout } from "@/components/admin/AdminLayout";
-import { ConfirmDialog, EmptyState, ErrorNotice, errorMessage, Field, inputClass, SwitchRow } from "@/components/admin/AdminKit";
+import { ConfirmDialog, EmptyState, ErrorNotice, errorMessage, Field, inputClass, SwitchRow, Pager } from "@/components/admin/AdminKit";
 import { ParticipantImportDialog } from "@/components/admin/ParticipantImportDialog";
 import { Button, Card, Pill, ProgressBar } from "@/components/shared";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -22,6 +22,7 @@ import { adminBootcampService } from "@/services/Adminbootcampservice";
 import type {
   BootcampSession, CreateSessionPayload, SessionFormat, SessionStatus, UpdateSessionPayload,
 } from "@/types/bootcamp.type";
+import { usePagination } from "@/hooks/usePagination";
 
 const STATUS_LABELS: Record<SessionStatus, string> = {
   DRAFT: "Brouillon", UPCOMING: "À venir", OPEN: "Inscriptions ouvertes", CLOSED: "Inscriptions fermées",
@@ -248,6 +249,8 @@ export default function AdminAllSessions() {
 
   const isLoading = loadingBootcamps || loadingSessions;
 
+  const paged = usePagination(visible, { resetKey: `${group}|${bootcampFilter}|${search}` });
+
   return (
     <AdminLayout
       title="Sessions"
@@ -282,7 +285,7 @@ export default function AdminAllSessions() {
         {!isLoading && sessions.length > 0 && visible.length === 0 && <EmptyState title="Aucune session ne correspond" text="Modifiez les filtres ou la recherche." />}
 
         <ul className="flex flex-col gap-3">
-          {visible.map((s) => {
+          {paged.items.map((s) => {
             const fill = s.maxParticipants > 0 ? Math.min(100, Math.round((s.currentParticipants / s.maxParticipants) * 100)) : 0;
             return (
               <li key={s.id}>
@@ -333,6 +336,7 @@ export default function AdminAllSessions() {
             );
           })}
         </ul>
+        {visible.length > 0 && <Pager {...paged.pager} />}
       </div>
 
       {(creating || editing) && (

@@ -3,6 +3,7 @@
  * Réponses enveloppées dans ApiResponse<T> : on renvoie `data`.
  */
 import { httpClient } from "@/services/httpClient";
+import { fetchAllPages } from "@/lib/pagination";
 import type {
   AdminLearner, AdminUserAccount, LearnerPayload, UserCreatePayload, UserUpdatePayload,
 } from "@/types/accounts.type";
@@ -11,13 +12,12 @@ interface ApiResponse<T> {
   success: boolean;
   message: string;
   data: T;
+  pagination?: { totalPages: number };
 }
 
-const PAGE = { page: 0, size: 200 };
-
 export const learnerAdminService = {
-  list: async (): Promise<AdminLearner[]> =>
-    (await httpClient.get<ApiResponse<AdminLearner[]>>("/admin/learners", { params: PAGE })).data ?? [],
+  list: (): Promise<AdminLearner[]> =>
+    fetchAllPages((page, size) => httpClient.get<ApiResponse<AdminLearner[]>>("/admin/learners", { params: { page, size } })),
   create: async (payload: LearnerPayload): Promise<AdminLearner> =>
     (await httpClient.post<ApiResponse<AdminLearner>>("/admin/learners", payload)).data,
   setActive: async (id: string, active: boolean): Promise<AdminLearner> =>
@@ -26,8 +26,8 @@ export const learnerAdminService = {
 };
 
 export const userAdminService = {
-  list: async (): Promise<AdminUserAccount[]> =>
-    (await httpClient.get<ApiResponse<AdminUserAccount[]>>("/admin/users", { params: PAGE })).data ?? [],
+  list: (): Promise<AdminUserAccount[]> =>
+    fetchAllPages((page, size) => httpClient.get<ApiResponse<AdminUserAccount[]>>("/admin/users", { params: { page, size } })),
   create: async (payload: UserCreatePayload): Promise<AdminUserAccount> =>
     (await httpClient.post<ApiResponse<AdminUserAccount>>("/admin/users", payload)).data,
   update: async (id: string, payload: UserUpdatePayload): Promise<AdminUserAccount> =>
