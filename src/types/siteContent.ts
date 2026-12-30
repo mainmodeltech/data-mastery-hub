@@ -106,11 +106,27 @@ export interface PageHome {
     forWhomLabel: string; forWhom: string[]; image: string; imageAlt: string;
   };
   closing: { title: string; description: string; apply: string; whatsapp: string; faq: FaqEntry[] };
+  /** Témoignage filmé (facultatif) : le bloc est masqué tant qu'aucune adresse n'est renseignée. */
+  testimonyVideo?: { title: string; description: string; url: string; poster: string; posterAlt: string };
 }
 
 // ─── page.about ───────────────────────────────────────────────────────────────
 
+/** Photos réelles d'une page. */
+export interface PhotoBlock {
+  title: string;
+  items: { url: string; alt: string }[];
+}
+
+/** Extraits vidéo muets d'une page. */
+export interface ClipsBlock {
+  title: string;
+  description?: string;
+  items: { url: string; poster: string; title: string }[];
+}
+
 export interface PageAbout {
+  gallery?: PhotoBlock;
   hero: {
     badge: string; titleBefore: string; titleAccent: string; description: string;
     primary: LinkItem; secondary: LinkItem;
@@ -159,6 +175,7 @@ export interface PageCoaching {
 // ─── page.entreprises ─────────────────────────────────────────────────────────
 
 export interface PageEntreprises {
+  clips?: ClipsBlock;
   hero: {
     eyebrow: string; title: string; description: string; primary: LinkItem;
     /** `url` vide = bouton de plaquette masqué. */
@@ -245,6 +262,8 @@ export interface PageRessources {
 // ─── page.alumni ──────────────────────────────────────────────────────────────
 
 export interface PageAlumni {
+  clips?: ClipsBlock;
+  gallery?: PhotoBlock;
   hero: { eyebrow: string; title: string; image: string; imageAlt: string };
   /** Les valeurs peuvent contenir {alumniCount} et {rating} ; une statistique non calculable est masquée. */
   stats: { value: string; label: string }[];

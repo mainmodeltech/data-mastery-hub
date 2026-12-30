@@ -24,6 +24,7 @@ import type { PageAlumni } from "@/types/siteContent";
 import { usePublishedAlumni, usePublishedProjects, usePublishedProjectDetail } from "@/hooks/useAlumni";
 import type { AlumniSummary } from "@/services/api/networkingService";
 import { getInitials, getGradientFromName } from "@/types/testimonial.types";
+import { ClipGrid, PhotoWall } from "@/components/shared/RealMedia";
 
 function Avatar({ name, size = 40 }: { name: string; size?: number }) {
   return (
@@ -95,7 +96,7 @@ function AlumniBody({ c }: { c: PageAlumni }) {
             src={c.hero.image}
             alt={c.hero.imageAlt}
             loading="eager"
-            className="mx-auto mt-10 h-56 w-full max-w-5xl rounded-hero object-cover object-[center_60%] sm:h-72 lg:h-96"
+            className="mx-auto mt-10 h-56 w-full max-w-5xl rounded-hero object-cover object-[center_20%] sm:h-72 lg:h-96"
           />
         )}
       </section>
@@ -253,6 +254,9 @@ function AlumniBody({ c }: { c: PageAlumni }) {
           </Button>
         </Card>
       </section>
+
+      <ClipGrid block={c.clips} />
+      <PhotoWall block={c.gallery} />
 
       <AlumniProjectModal projectId={selectedProjectId} onClose={() => setSelectedProjectId(null)} />
     </>

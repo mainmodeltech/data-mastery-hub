@@ -33,6 +33,7 @@ import { formatAmount } from "@/types/payment.type";
 import type { PageSimulateur } from "@/types/siteContent";
 import type { ShopPlan } from "@/types/simulatorShop.type";
 import "@/styles/home.css";
+import { PHOTOS_FIN, PHOTOS_SIMULATEUR } from "@/config/photos";
 
 const SECTION = "px-5 py-20 lg:px-20 lg:py-24";
 const H2 = "font-heading text-[clamp(22px,3.4vw,48px)] font-extrabold leading-[1.08] tracking-[-0.025em] text-balance max-w-4xl";
@@ -158,8 +159,8 @@ function SimulateurBody({ c }: { c: PageSimulateur }) {
               />
             )}
             <img
-              src="/images/photos/picture-1.jpg"
-              alt="Une analyste construisant un tableau de bord"
+              src={PHOTOS_SIMULATEUR.ecran.src}
+              alt={PHOTOS_SIMULATEUR.ecran.alt}
               width={1200}
               height={800}
               loading="lazy"
@@ -169,8 +170,8 @@ function SimulateurBody({ c }: { c: PageSimulateur }) {
             />
             {!c.hero.image.url && (
               <img
-                src="/images/photos/cohorte-travail.jpg"
-                alt="Apprenantes d'une cohorte Model Technologie travaillant ensemble sur un exercice, en salle à Dakar"
+                src={PHOTOS_SIMULATEUR.cote.src}
+                alt={PHOTOS_SIMULATEUR.cote.alt}
                 width={1200}
                 height={800}
                 loading="lazy"
@@ -337,7 +338,7 @@ function SimulateurBody({ c }: { c: PageSimulateur }) {
       )}
 
       {/* Dernier appel : l'essai, ou les forfaits */}
-      <ClosingLayout
+      <ClosingLayout photo={PHOTOS_FIN.simulateur}
         ref={closing}
         title={UI.closingTitle}
         actions={

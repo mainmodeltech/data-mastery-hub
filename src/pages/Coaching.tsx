@@ -26,6 +26,7 @@ import { useStickyHidden } from "@/hooks/useStickyHidden";
 import { cn } from "@/lib/utils";
 import type { PageCoaching, SiteCompany } from "@/types/siteContent";
 import "@/styles/home.css";
+import { PHOTOS_FIN, PHOTO_SEANCE } from "@/config/photos";
 
 const SECTION = "px-5 py-20 lg:px-20 lg:py-24";
 const H2 = "font-heading text-[clamp(22px,3.4vw,48px)] font-extrabold leading-[1.08] tracking-[-0.025em] text-balance max-w-4xl";
@@ -251,8 +252,8 @@ function CoachingBody({ c, company }: { c: PageCoaching; company: SiteCompany })
             )}
           </div>
           <img
-            src="/images/photos/picture-1.jpg"
-            alt="Une analyste construisant un tableau de bord"
+            src={PHOTO_SEANCE.src}
+            alt={PHOTO_SEANCE.alt}
             width={1200}
             height={800}
             loading="lazy"
@@ -278,7 +279,7 @@ function CoachingBody({ c, company }: { c: PageCoaching; company: SiteCompany })
       )}
 
       {/* Dernier appel : la demande, ou une voix */}
-      <ClosingLayout
+      <ClosingLayout photo={PHOTOS_FIN.coaching}
         ref={closing}
         title={UI.closingTitle}
         actions={

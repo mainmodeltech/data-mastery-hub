@@ -12,6 +12,7 @@ import { SiteLayout } from "@/components/layouts/SiteLayout";
 import { Button, Card, Pill, SectionHeader, ContentGate } from "@/components/shared";
 import { useSiteContent } from "@/hooks/useSiteContent";
 import type { PageAbout, SiteCompany } from "@/types/siteContent";
+import { PhotoWall } from "@/components/shared/RealMedia";
 
 const AVATAR_BG: Record<string, string> = {
   navy: "bg-navy",
@@ -183,6 +184,7 @@ function AboutBody({ c, company }: { c: PageAbout; company: SiteCompany }) {
       )}
 
       {/* CTA final */}
+      <PhotoWall block={c.gallery} />
       <section className="px-6 pb-20 lg:px-20">
         <div className="grid items-center gap-8 rounded-hero bg-navy p-10 text-white lg:grid-cols-2 lg:p-14">
           <div className="flex flex-col gap-3">
