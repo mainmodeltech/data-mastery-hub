@@ -14,6 +14,7 @@ import { Link } from "react-router-dom";
 
 import promotion from "@/assets/home/promotion.webp";
 import promotionSmall from "@/assets/home/promotion-sm.webp";
+import { VideoTestimony } from "@/components/home/VideoTestimony";
 import { BAR_TOP } from "@/components/home/PeopleBars";
 import { HomeHero } from "@/components/home/HomeHero";
 import { useReveal } from "@/components/home/useReveal";
@@ -323,6 +324,8 @@ function HomeBody({ c, company }: { c: PageHome; company: SiteCompany }) {
           </div>
         </section>
       )}
+
+      {c.testimonyVideo?.url && <VideoTestimony video={c.testimonyVideo} />}
 
       {/* Certification et communauté */}
       {c.highlights.length > 0 && (

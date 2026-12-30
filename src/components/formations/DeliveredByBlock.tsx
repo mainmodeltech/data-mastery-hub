@@ -6,6 +6,7 @@ import { FICHE_UI } from "@/config/formationsPage";
 import { TOP } from "@/components/formations/CohortBars";
 import { cn } from "@/lib/utils";
 import type { Formation } from "@/types/formation.type";
+import { photosFiche } from "@/config/photos";
 
 export interface DeliveredByBlockProps {
   formation: Formation;
@@ -25,8 +26,8 @@ export function DeliveredByBlock({ formation }: DeliveredByBlockProps) {
           </p>
         </div>
         <img
-          src="/images/photos/cohorte-travail.jpg"
-          alt="Apprenantes d'une cohorte Model Technologie travaillant ensemble sur un exercice, en salle à Dakar"
+          src={photosFiche(formation.slug).equipe.src}
+          alt={photosFiche(formation.slug).equipe.alt}
           width={1200}
           height={800}
           loading="lazy"

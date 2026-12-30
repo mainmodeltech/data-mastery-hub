@@ -6,10 +6,9 @@
 import { forwardRef, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 
-import promotion from "@/assets/home/promotion.webp";
-import promotionSmall from "@/assets/home/promotion-sm.webp";
 import { Button } from "@/components/shared";
 import { FORMATIONS_UI as UI } from "@/config/formationsPage";
+import type { Photo } from "@/config/photos";
 import { pluralSpots, spotsLeft } from "@/lib/cohorts";
 import type { FlatSession } from "@/types/formation.type";
 
@@ -22,9 +21,11 @@ interface LayoutProps {
   detail?: ReactNode;
   /** Boutons et liens d'action. */
   actions: ReactNode;
+  /** Une photo propre à la page (voir config/photos). */
+  photo: Photo;
 }
 
-export const ClosingLayout = forwardRef<HTMLElement, LayoutProps>(function ClosingLayout({ title, detail, actions }, ref) {
+export const ClosingLayout = forwardRef<HTMLElement, LayoutProps>(function ClosingLayout({ title, detail, actions, photo }, ref) {
   return (
     <section ref={ref} className="bg-cta px-5 pt-16 text-white lg:px-20 lg:pt-20">
       <div className="grid items-end gap-10 lg:grid-cols-12 lg:gap-12">
@@ -34,14 +35,12 @@ export const ClosingLayout = forwardRef<HTMLElement, LayoutProps>(function Closi
           <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-center">{actions}</div>
         </div>
         <img
-          src={promotion}
-          srcSet={`${promotionSmall} 800w, ${promotion} 1400w`}
-          sizes="(min-width: 1024px) 50vw, 100vw"
+          src={photo.src}
           width={1400}
           height={933}
           loading="lazy"
           decoding="async"
-          alt="Une promotion de Model Technologie à la remise des certificats : des diplômés souriants, certificat en main"
+          alt={photo.alt}
           className="reveal aspect-[3/2] w-full rounded-t-[72px] object-cover object-[50%_30%] lg:col-span-6"
           style={{ ["--d" as string]: 120 }}
         />
@@ -55,12 +54,14 @@ interface Props {
   /** Lien « voir les autres dates » (absent : pas de lien). */
   othersHref?: string;
   onApply: (s: FlatSession) => void;
+  photo: Photo;
 }
 
-export const ClosingBand = forwardRef<HTMLElement, Props>(function ClosingBand({ cohort, othersHref, onApply }, ref) {
+export const ClosingBand = forwardRef<HTMLElement, Props>(function ClosingBand({ cohort, othersHref, onApply, photo }, ref) {
   return (
     <ClosingLayout
       ref={ref}
+      photo={photo}
       title={UI.closing.title}
       detail={
         cohort && (

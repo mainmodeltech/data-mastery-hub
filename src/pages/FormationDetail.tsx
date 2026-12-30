@@ -32,6 +32,7 @@ import { FORMAT_LABELS, LEVEL_LABELS } from "@/types/formation.type";
 import type { FlatSession } from "@/types/formation.type";
 import "@/styles/home.css";
 import { RegistrationModal } from "./RegistrationModal";
+import { photosFiche } from "@/config/photos";
 
 const SECTION = "px-5 py-20 lg:px-20 lg:py-24";
 const H2 = "font-heading text-[clamp(22px,3.4vw,48px)] font-extrabold leading-[1.08] tracking-[-0.025em] text-balance max-w-4xl";
@@ -87,6 +88,7 @@ export default function FormationDetail() {
   }
 
   const f = formation;
+  const photos = photosFiche(f.slug);
   const related = allFormations.filter((x) => f.relatedFormationIds.includes(x.id));
   const soonest = mine[0] ?? null;
   const faq = faqContent?.faq.items ?? [];
@@ -271,8 +273,8 @@ export default function FormationDetail() {
           <section className={cn(SECTION, "bg-surface-sand pt-16 text-navy lg:pt-20")}>
             <div className="grid items-end gap-8 lg:grid-cols-12 lg:gap-12">
               <img
-                src="/images/photos/cohorte-salle.jpg"
-                alt="Apprenants attentifs pendant une séance de formation"
+                src={photos.salle.src}
+                alt={photos.salle.alt}
                 width={1200}
                 height={800}
                 loading="lazy"
@@ -295,8 +297,8 @@ export default function FormationDetail() {
           <section className="px-5 pb-20 lg:px-20 lg:pb-24">
             <div className="grid items-end gap-4 lg:grid-cols-12 lg:gap-6">
               <img
-                src="/images/photos/cohorte-travail.jpg"
-                alt="Apprenantes d'une cohorte Model Technologie travaillant ensemble sur un exercice, en salle à Dakar"
+                src={photos.salle.src}
+                alt={photos.salle.alt}
                 width={1200}
                 height={800}
                 loading="lazy"
@@ -305,8 +307,8 @@ export default function FormationDetail() {
               />
               <figure className="reveal lg:col-span-5" style={delay(90)}>
                 <img
-                  src="/images/photos/cohorte-salle.jpg"
-                  alt="Apprenants attentifs pendant une séance de formation"
+                  src={photos.cote.src}
+                  alt={photos.cote.alt}
                   width={1200}
                   height={800}
                   loading="lazy"
@@ -346,7 +348,7 @@ export default function FormationDetail() {
           </section>
         )}
 
-        <ClosingBand ref={closing} cohort={soonest} onApply={setApplying} />
+        <ClosingBand ref={closing} photo={photos.fin} cohort={soonest} onApply={setApplying} />
       </div>
 
       <StickyApplyBar cohort={soonest} hideWhenVisible={stickyHides} hideFrom={closing} onApply={setApplying} desktop />

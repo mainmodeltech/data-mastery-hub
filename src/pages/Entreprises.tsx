@@ -28,6 +28,8 @@ import { cn } from "@/lib/utils";
 import { TRAINING_NEEDS, type DiagnosticRequestPayload } from "@/services/api/siteFormsService";
 import type { PageEntreprises, SiteCompany } from "@/types/siteContent";
 import "@/styles/home.css";
+import { PHOTOS_FIN } from "@/config/photos";
+import { ClipGrid } from "@/components/shared/RealMedia";
 
 const SECTION = "px-5 py-20 lg:px-20 lg:py-24";
 const H2 = "font-heading text-[clamp(22px,3.4vw,48px)] font-extrabold leading-[1.08] tracking-[-0.025em] text-balance max-w-4xl";
@@ -266,6 +268,8 @@ function EntreprisesBody({ c, company }: { c: PageEntreprises; company: SiteComp
         </section>
       )}
 
+      <ClipGrid block={c.clips} />
+
       {/* Méthode : les étapes montent, la première est la porte d'entrée gratuite */}
       {steps.length > 0 && (
         <section className={cn(SECTION, "bg-navy-dark text-white")}>
@@ -328,7 +332,7 @@ function EntreprisesBody({ c, company }: { c: PageEntreprises; company: SiteComp
       )}
 
       {/* Dernier appel : le formulaire, ou une voix */}
-      <ClosingLayout
+      <ClosingLayout photo={PHOTOS_FIN.entreprises}
         ref={closing}
         title={UI.closing.title}
         actions={

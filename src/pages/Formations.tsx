@@ -34,6 +34,7 @@ import { cn } from "@/lib/utils";
 import type { FlatSession, Formation } from "@/types/formation.type";
 import "@/styles/home.css";
 import { RegistrationModal } from "./RegistrationModal";
+import { PHOTOS_CATALOGUE, PHOTOS_FIN } from "@/config/photos";
 
 const SECTION = "px-5 py-20 lg:px-20 lg:py-24";
 const H2 = "font-heading text-[clamp(22px,3.4vw,48px)] font-extrabold leading-[1.08] tracking-[-0.025em] text-balance max-w-4xl";
@@ -300,8 +301,8 @@ export default function Formations() {
           <div className="grid items-end gap-4 lg:grid-cols-12 lg:gap-6">
             <figure className="reveal lg:col-span-7">
               <img
-                src="/images/photos/cohorte-travail.jpg"
-                alt="Apprenantes d'une cohorte Model Technologie travaillant ensemble sur un exercice, en salle à Dakar"
+                src={PHOTOS_CATALOGUE.large.src}
+                alt={PHOTOS_CATALOGUE.large.alt}
                 width={1200}
                 height={800}
                 loading="lazy"
@@ -311,8 +312,8 @@ export default function Formations() {
             </figure>
             <figure className="reveal lg:col-span-5" style={delay(90)}>
               <img
-                src="/images/photos/cohorte-salle.jpg"
-                alt="Apprenants attentifs pendant une séance de formation"
+                src={PHOTOS_CATALOGUE.cote.src}
+                alt={PHOTOS_CATALOGUE.cote.alt}
                 width={1200}
                 height={800}
                 loading="lazy"
@@ -433,7 +434,7 @@ export default function Formations() {
           </section>
         )}
 
-        <ClosingBand ref={closing} cohort={soonest} othersHref={open.length > 1 ? "#cohortes" : undefined} onApply={(c) => apply(c.formationId, c)} />
+        <ClosingBand ref={closing} photo={PHOTOS_FIN.formations} cohort={soonest} othersHref={open.length > 1 ? "#cohortes" : undefined} onApply={(c) => apply(c.formationId, c)} />
       </div>
 
       <StickyApplyBar cohort={soonest} hideWhenVisible={stickyHides} hideFrom={closing} onApply={(s) => apply(s.formationId, s)} />
