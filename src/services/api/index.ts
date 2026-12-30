@@ -9,3 +9,4 @@ export { testimonialService } from './testimonialService';
 export { contactService } from './contactService';
 export { promoCodeService } from './promoCodeService';
 export { proposalService } from './proposalService';
+export { participantService } from './participantService';
