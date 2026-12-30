@@ -8,10 +8,11 @@ import { Link, useSearchParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { format, parseISO } from "date-fns";
 import { fr } from "date-fns/locale";
-import { BookOpen, CalendarDays, ClipboardList, Loader2, MapPin, Pencil, Plus, Search, Star, Trash2, Users } from "lucide-react";
+import { BookOpen, CalendarDays, ClipboardList, Loader2, MapPin, Pencil, Plus, Search, Star, Trash2, UserPlus, Users } from "lucide-react";
 
 import { AdminLayout } from "@/components/admin/AdminLayout";
 import { ConfirmDialog, EmptyState, ErrorNotice, errorMessage, Field, inputClass, SwitchRow } from "@/components/admin/AdminKit";
+import { ParticipantImportDialog } from "@/components/admin/ParticipantImportDialog";
 import { Button, Card, Pill, ProgressBar } from "@/components/shared";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useAuth } from "@/hooks/useAuth";
@@ -196,6 +197,7 @@ export default function AdminAllSessions() {
   const { can } = useAuth();
   const canManage = can("CATALOG_MANAGE");
   const canPrice = can("PRICING_MANAGE");
+  const canEnroll = can("ENROLLMENTS_MANAGE");
   const [searchParams] = useSearchParams();
 
   const [group, setGroup] = useState("ALL");
@@ -204,6 +206,7 @@ export default function AdminAllSessions() {
   const [editing, setEditing] = useState<SessionWithBootcamp | null>(null);
   const [creating, setCreating] = useState(false);
   const [deleting, setDeleting] = useState<SessionWithBootcamp | null>(null);
+  const [importing, setImporting] = useState<SessionWithBootcamp | null>(null);
 
   const { data: bootcamps, isLoading: loadingBootcamps } = useQuery({ queryKey: ["admin", "bootcamps"], queryFn: adminBootcampService.list });
   const { data: allSessions, isLoading: loadingSessions, isError } = useQuery({
@@ -315,6 +318,9 @@ export default function AdminAllSessions() {
                   </div>
                   <div className="flex shrink-0 gap-1.5">
                     <Button asChild variant="outline" shape="rounded" size="sm"><Link to={`/admin/sessions/${s.id}`} aria-label={`Suivi de ${s.sessionName ?? "la session"}`}><ClipboardList />Suivi</Link></Button>
+                    {canEnroll && s.status !== "COMPLETED" && s.status !== "CANCELLED" && (
+                      <Button type="button" variant="outline" shape="rounded" size="sm" aria-label={`Ajouter des participants à ${s.sessionName ?? "la session"}`} onClick={() => setImporting(s)}><UserPlus />Participants</Button>
+                    )}
                     {(canManage || canPrice) && (
                       <Button type="button" variant="outline" shape="rounded" size="sm" aria-label={`Modifier ${s.sessionName ?? "la session"}`} onClick={() => setEditing(s)}><Pencil /></Button>
                     )}
@@ -338,6 +344,7 @@ export default function AdminAllSessions() {
           onClose={() => { setCreating(false); setEditing(null); }}
         />
       )}
+      {importing && <ParticipantImportDialog session={importing} onClose={() => setImporting(null)} />}
       <ConfirmDialog
         open={!!deleting}
         onOpenChange={(o) => !o && setDeleting(null)}
