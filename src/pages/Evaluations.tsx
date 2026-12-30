@@ -13,6 +13,7 @@ import { fr } from "date-fns/locale";
 import { FileText, Loader2, Trash2, Upload } from "lucide-react";
 
 import { Button, Card, Pill } from "@/components/shared";
+import { BriefText } from "@/components/learner/BriefText";
 import { DemoDataBanner, LearnerShell } from "@/components/learner/LearnerShell";
 import { useDeleteProjectFile, useEvaluationsOverview, useUploadProjectFile } from "@/hooks/useEvaluations";
 import { accessMessage } from "@/lib/accessErrors";
@@ -147,7 +148,7 @@ function ProjectCard({ project, formationId }: { project: ProjectOverview; forma
           {project.status === "NOT_STARTED" && project.deadlineLabel ? project.deadlineLabel : PROJECT_STATUS_LABELS[project.status]}
         </Pill>
       </div>
-      <p className="text-[0.9375rem] leading-relaxed text-ink-secondary">{project.brief}</p>
+      <BriefText source={project.brief} />
 
       {!validated && (
         <div

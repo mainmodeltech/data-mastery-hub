@@ -13,6 +13,7 @@ import { ArrowLeft, Check, Loader2, X } from "lucide-react";
 
 import { Button, Card, Pill } from "@/components/shared";
 import { DemoDataBanner } from "@/components/learner/LearnerShell";
+import { QuizVerdict } from "@/components/learner/QuizVerdict";
 import { useEvaluationsOverview, useStartQuizAttempt, useSubmitQuizAttempt } from "@/hooks/useEvaluations";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
@@ -167,6 +168,7 @@ export default function QuizRunner() {
       <Frame backTo={backTo} title={quiz.title}>
         <main className="mx-auto flex w-full max-w-2xl flex-col gap-5 p-5 lg:py-10">
           <Card radius="callout" className="flex flex-col items-center gap-3 border border-[#E7E0D4] p-8 text-center">
+            <QuizVerdict passed={result.passed} score={result.score} passThreshold={quiz.passThreshold} attemptsLeft={left} />
             <Pill variant={result.passed ? "success" : "error"}>{result.passed ? "Réussi" : "Non validé"}</Pill>
             <span className="font-heading text-[3.5rem] font-extrabold leading-none text-navy">{result.score} %</span>
             <p className="text-ink-secondary">
