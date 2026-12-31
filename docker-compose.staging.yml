@@ -15,6 +15,8 @@ services:
         VITE_RECAPTCHA_SITE_KEY: ${VITE_RECAPTCHA_SITE_KEY:?VITE_RECAPTCHA_SITE_KEY est obligatoire}
         # Laboratoire de notebooks, ex. https://labo-staging.model-technologie.com (facultatif)
         VITE_LABO_URL: ${VITE_LABO_URL:-}
+        # Envoi des erreurs à Sentry (facultatif)
+        VITE_SENTRY_DSN: ${VITE_SENTRY_DSN:-}
     container_name: model-tech-staging-frontend
     environment:
       # En-tetes de securite (lus au demarrage du conteneur, pas au build)

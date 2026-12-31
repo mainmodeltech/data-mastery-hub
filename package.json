@@ -9,7 +9,7 @@
     "build:dev": "vite build --mode development",
     "lint": "eslint .",
     "preview": "vite preview",
-    "test:unit": "node --experimental-strip-types --test tests/unit/lib.test.ts tests/unit/richText.test.ts tests/unit/proposalDiff.test.ts tests/unit/csv.test.ts tests/unit/programImport.test.ts tests/unit/quizImport.test.ts tests/unit/participantImport.test.ts tests/unit/excelImport.test.ts tests/unit/simulator.test.ts tests/unit/simulatorEditor.test.ts tests/unit/legalText.test.ts tests/unit/cohorts.test.ts tests/unit/manualCertificate.test.ts tests/unit/certificateMail.test.ts tests/unit/certificateText.test.ts tests/unit/idleSession.test.ts tests/unit/lockedProgramme.test.ts tests/unit/tracking.test.ts tests/unit/trackingReport.test.ts tests/unit/quizResults.test.ts tests/unit/reorder.test.ts tests/unit/assignment.test.ts tests/unit/assignmentView.test.ts tests/unit/brief.test.ts tests/unit/encouragement.test.ts tests/unit/pagination.test.ts",
+    "test:unit": "node --experimental-strip-types --test tests/unit/lib.test.ts tests/unit/richText.test.ts tests/unit/proposalDiff.test.ts tests/unit/csv.test.ts tests/unit/programImport.test.ts tests/unit/quizImport.test.ts tests/unit/participantImport.test.ts tests/unit/excelImport.test.ts tests/unit/simulator.test.ts tests/unit/simulatorEditor.test.ts tests/unit/legalText.test.ts tests/unit/cohorts.test.ts tests/unit/manualCertificate.test.ts tests/unit/certificateMail.test.ts tests/unit/certificateText.test.ts tests/unit/idleSession.test.ts tests/unit/lockedProgramme.test.ts tests/unit/tracking.test.ts tests/unit/trackingReport.test.ts tests/unit/quizResults.test.ts tests/unit/reorder.test.ts tests/unit/assignment.test.ts tests/unit/assignmentView.test.ts tests/unit/brief.test.ts tests/unit/encouragement.test.ts tests/unit/pagination.test.ts tests/unit/scrub.test.ts",
     "build:seo": "vite build && tsx scripts/prerender.ts",
     "preview:seo": "vite preview"
   },
@@ -45,6 +45,7 @@
     "@radix-ui/react-toggle": "^1.1.9",
     "@radix-ui/react-toggle-group": "^1.1.10",
     "@radix-ui/react-tooltip": "^1.2.7",
+    "@sentry/react": "^11.30.0",
     "@tanstack/react-query": "^5.83.0",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",

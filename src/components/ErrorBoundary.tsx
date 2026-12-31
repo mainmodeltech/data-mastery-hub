@@ -6,6 +6,7 @@
 import { Component, type ReactNode, type ErrorInfo } from 'react';
 import { Button } from '@/components/ui/button';
 import { AlertTriangle, RefreshCw, Home } from 'lucide-react';
+import { reportError } from '@/lib/observability';
 
 interface ErrorBoundaryProps {
   children: ReactNode;
@@ -28,8 +29,8 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
   }
 
   componentDidCatch(error: Error, errorInfo: ErrorInfo): void {
-    // Logger l'erreur (remplacer par un service de monitoring en production)
     console.error('[ErrorBoundary] Erreur capturee :', error, errorInfo);
+    reportError(error, errorInfo.componentStack ?? undefined);
   }
 
   handleReset = () => {

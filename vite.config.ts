@@ -28,7 +28,9 @@ export default defineConfig(({ mode }) => ({
   },
 
   build: {
-    sourcemap: false,
+    // Le dépôt est public : les cartes de source ne révèlent rien de plus et rendent les rapports
+    // d'erreur lisibles. Si le dépôt devient privé, les envoyer à Sentry au lieu de les publier.
+    sourcemap: true,
     rollupOptions: {
       output: {
         // ── Code splitting manuel pour améliorer LCP (Core Web Vitals → SEO) ──
