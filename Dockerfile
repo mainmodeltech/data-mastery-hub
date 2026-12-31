@@ -17,6 +17,8 @@ ARG VITE_RECAPTCHA_SITE_KEY
 ARG VITE_ENABLE_DEMO_DATA
 # Laboratoire de notebooks (ex. https://labo.model-technologie.com) ; vide = les notebooks restent de simples liens
 ARG VITE_LABO_URL
+# Clé d'envoi des erreurs à Sentry (publique par nature) ; vide = rien n'est chargé ni envoyé
+ARG VITE_SENTRY_DSN
 
 RUN npm run build
 # Outil de prerendu : version epinglee, hors package.json

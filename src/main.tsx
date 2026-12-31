@@ -4,7 +4,10 @@ import "./index.css";
 import {GoogleReCaptchaProvider} from "react-google-recaptcha-v3";
 import { HelmetProvider } from "react-helmet-async";
 import { registerPwa } from "./lib/pwa";
+import { startObservability } from "./lib/observability";
 
+
+startObservability();
 
 createRoot(document.getElementById("root")!).render(
     <GoogleReCaptchaProvider reCaptchaKey={import.meta.env.VITE_RECAPTCHA_SITE_KEY}>
